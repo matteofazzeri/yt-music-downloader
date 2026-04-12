@@ -1,14 +1,13 @@
 import pytube #to download yt video
 
-from artist import ArtistDisco, getArtistName
+from music import Discography, getArtistName
 
 def main():
     url = "https://www.youtube.com/watch?v=xFYQQPAOz7Y"
-    txt = getArtistName(url=url)
+    
+    name = getArtistName(url=url)
 
-    print(txt)
-
-    ArtistDisco(txt)
+    Discography(name)
 
 
 main()
