@@ -16,6 +16,56 @@ SKIP_KEYWORDS = {"interlude", "skit", "intro", "outro", "remix", "album", "remas
 MP3_QUALITY = "320"  # source audio is already lossy; 320 kbps is the best MP3 output
 
 
+def _is_release_type(rg, primary_type):
+    return rg.get("primary-type") == primary_type and not rg.get("secondary-type-list")
+
+
+def _release_group_songs(rg):
+    try:
+        rg_data = musicbrainzngs.get_release_group_by_id(rg["id"], includes=["releases"])
+
+        releases = rg_data["release-group"].get("release-list", [])
+
+        if not releases:
+            return []
+
+        release_id = releases[0]["id"]
+
+        rs = musicbrainzngs.get_release_by_id(id=release_id, includes=["recordings"])
+
+        print(f"fetching {rg['title']}'s songs..")
+
+        songs = []
+
+        for medium in rs["release"].get("medium-list", []):
+            for track in medium.get("track-list", []):
+                title = track["recording"]["title"].lower()
+                length = track.get("length") or track["recording"].get("length")
+
+                if not length:
+                    continue
+
+                if int(length) < MIN_DURATION:
+                    continue
+
+                if any(k in title for k in SKIP_KEYWORDS):
+                    continue
+
+                songs.append({
+                    "id": track["id"],
+                    "number": track["position"],
+                    "title": track["recording"]["title"],
+                    "recording_id": track["recording"]["id"],
+                    "length": int(length)
+                })
+
+        return songs
+
+    except Exception as e:
+        print(f"Error with {rg['title']}: {e}")
+        return []
+
+
 def Discography(music_video_title):
     musicbrainzngs.set_useragent("linkthatartist", "0.0.1")
     musicbrainzngs.set_rate_limit(1)
@@ -49,56 +99,42 @@ def Discography(music_video_title):
     albums = []
 
     for rg in rgs:
-        primary = rg.get("primary-type")
-        secondary = rg.get("secondary-type-list", [])
-
-        if primary != "Album" or secondary:
+        if not _is_release_type(rg, "Album"):
             continue
 
-        try:
-            rg_data = musicbrainzngs.get_release_group_by_id(rg["id"], includes=["releases"])
+        songs = _release_group_songs(rg)
 
-            releases = rg_data["release-group"].get("release-list", [])
-
-            if not releases:
-                continue
-
-            release_id = releases[0]["id"]
-
-            rs = musicbrainzngs.get_release_by_id(id=release_id, includes=["recordings"])
-
-            print(f"fetching {rg['title']}'s songs..")
-
-            songs = []
-
-            for medium in rs["release"].get("medium-list", []):
-                for track in medium.get("track-list", []):
-                    title = track["recording"]["title"].lower()
-                    length = track.get("length") or track["recording"].get("length")
-
-                    if not length:
-                        continue
-
-                    if int(length) < MIN_DURATION:
-                        continue
-
-                    if any(k in title for k in SKIP_KEYWORDS):
-                        continue
-
-                    songs.append({
-                        "id": track["id"],
-                        "number": track["position"],
-                        "title": track["recording"]["title"],
-                        "recording_id": track["recording"]["id"],
-                        "length": int(length)
-                    })
-
+        if songs:
             albums.append((rg["title"], songs))
 
-        except Exception as e:
-            print(f"Error with {rg['title']}: {e}")
+    album_titles = {base_title(song["title"]) for _, songs in albums for song in songs}
+    album_recording_ids = {song["recording_id"] for _, songs in albums for song in songs}
 
-    print(f"Number of albums: {len(albums)}")
+    singles = []
+    single_titles = set()
+    single_recording_ids = set()
+
+    for rg in rgs:
+        if not _is_release_type(rg, "Single"):
+            continue
+
+        for song in _release_group_songs(rg):
+            title = base_title(song["title"])
+
+            if title in album_titles or song["recording_id"] in album_recording_ids:
+                continue
+
+            if title in single_titles or song["recording_id"] in single_recording_ids:
+                continue
+
+            single_titles.add(title)
+            single_recording_ids.add(song["recording_id"])
+            singles.append(song)
+
+    if singles:
+        albums.append(("Singles", singles))
+
+    print(f"Number of albums: {len(albums)}, singles: {len(singles)}")
 
     return albums, artist_name
 

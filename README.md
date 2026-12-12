@@ -14,7 +14,7 @@ python src/main.py --artist "Eminem" --list
 - `--list` prints YouTube links without downloading.
 - `-o DIR` changes the output directory (default `downloads`).
 
-Files go to `downloads/<Artist>/<Album>/<Track>.mp3`, encoded at 320 kbps. Existing MP3s are skipped. Only album release groups are included; EPs and singles are skipped.
+Files go to `downloads/<Artist>/<Album>/<Track>.mp3`, encoded at 320 kbps. Existing MP3s are skipped. Album release groups are downloaded normally; single-only tracks go to `downloads/<Artist>/Singles/`, and tracks already present on an album are skipped. EPs are skipped.
 
 ## Requirements
 
