@@ -1,0 +1,4 @@
+# FFmpeg must be installed on PATH; it is not a Python package.
+musicbrainzngs
+yt-dlp
+ytmusicapi

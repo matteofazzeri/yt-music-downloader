@@ -1,66 +1,61 @@
 import os
-import yt_dlp
-from pprint import pprint
-import musicbrainzngs
-from webscraping import *
-from ytmusicapi import YTMusic
-from pytube import YouTube
-from stringEdit import *
+import time
+from functools import partial
 from concurrent.futures import ThreadPoolExecutor
+
+import yt_dlp
+import musicbrainzngs
+from ytmusicapi import YTMusic
+
+from stringEdit import *
 
 ytmusic = YTMusic()
 
 MIN_DURATION = 60000
 SKIP_KEYWORDS = {"interlude", "skit", "intro", "outro", "remix", "album", "remastered"}
+MP3_QUALITY = "320"  # source audio is already lossy; 320 kbps is the best MP3 output
+
 
 def Discography(music_video_title):
-    musicbrainzngs.set_useragent("linkthatartist", 1)
-    
+    musicbrainzngs.set_useragent("linkthatartist", "0.0.1")
+    musicbrainzngs.set_rate_limit(1)
+
+    artist_id = None
+    artist_name = None
     result = musicbrainzngs.search_artists(artist=music_video_title)
-    for artist in result['artist-list']:
-        print(u"{id}: {name}".format(id=artist['id'], name=artist["name"]))
-        if artist["name"] in music_video_title:
-            artist_name = artist['name']
-            artist_id = artist['id']
+    for artist in result.get("artist-list", []):
+        print(f"{artist['id']}: {artist['name']}")
+        if artist["name"].lower() in music_video_title.lower():
+            artist_name = artist["name"]
+            artist_id = artist["id"]
             break
 
-    # result = musicbrainzngs.get_artist_by_id(artist_id)
+    if not artist_id:
+        raise LookupError(f"No MusicBrainz artist matched {music_video_title!r}")
 
-    limit = 1
+    limit = 100
     offset = 0
-    page = 0
     rgs = []
-    
-    print(f"fetching page {page}..")
-    page_rgs = musicbrainzngs.browse_release_groups(artist=artist_id, limit=limit)
-    # pprint(page_rgs)
-    rgs += page_rgs["release-group-list"]
-    
-    """ if "release-group-count" in page_rgs:
-        count = page_rgs["release-group-count"]
-    
-    while len(page_rgs["release-group-list"]) >= limit:
-        offset += limit
-        page += 1
-        print(f"fetching page {page}..")
+
+    while True:
+        print(f"fetching release groups {offset}-{offset + limit}..")
         page_rgs = musicbrainzngs.browse_release_groups(artist=artist_id, limit=limit, offset=offset)
-        # pprint(page_rgs)
-        rgs += page_rgs["release-group-list"] """
-    
+        batch = page_rgs.get("release-group-list", [])
+        rgs += batch
+        if len(batch) < limit:
+            break
+        offset += limit
+
     albums = []
-    album = {}
 
     for rg in rgs:
-        # print("Getting release_id for", rg["title"], "album...")
-
         primary = rg.get("primary-type")
         secondary = rg.get("secondary-type-list", [])
 
         if primary != "Album" or secondary:
-            # print(f"Skipping {rg['title']} ({primary}, {secondary})")
             continue
-        
-        try: 
+
+        try:
             rg_data = musicbrainzngs.get_release_group_by_id(rg["id"], includes=["releases"])
 
             releases = rg_data["release-group"].get("release-list", [])
@@ -71,8 +66,8 @@ def Discography(music_video_title):
             release_id = releases[0]["id"]
 
             rs = musicbrainzngs.get_release_by_id(id=release_id, includes=["recordings"])
-            
-            print(f"fetching {rg["title"]}'s songs..")
+
+            print(f"fetching {rg['title']}'s songs..")
 
             songs = []
 
@@ -89,7 +84,7 @@ def Discography(music_video_title):
 
                     if any(k in title for k in SKIP_KEYWORDS):
                         continue
-                    
+
                     songs.append({
                         "id": track["id"],
                         "number": track["position"],
@@ -98,94 +93,93 @@ def Discography(music_video_title):
                         "length": int(length)
                     })
 
-            album[rg["title"]] = songs
-            albums.append(album)
-            
+            albums.append((rg["title"], songs))
+
         except Exception as e:
             print(f"Error with {rg['title']}: {e}")
 
+    print(f"Number of albums: {len(albums)}")
 
-    # pprint(albums)
-        
-    print(f"Number of album {len(albums)}")
-    
     return albums, artist_name
 
-def getArtistName(url):
-    title_text = None  # Initialize outside try block
-    try:
-        driver.get(url)
-
-        wait = WebDriverWait(driver, 10)
-        title_element = wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, "h1.ytd-watch-metadata yt-formatted-string"))
-        )
-        title_text = title_element.text     
-
-    except Exception as e:
-        print(f"Error: {e}")
-    finally:
-        driver.close()  # Or .quit()
-    
-    return title_text  # Now it exists even if exception occurred (will return None)
 
 def is_match(result, track):
     title = normalize(result.get("title", ""))
-    
     track_n = normalize(track)
-    
-    return track_n in title and not any(k in title for k in SKIP_KEYWORDS)
+
+    return bool(track_n) and track_n in title and not any(k in title for k in SKIP_KEYWORDS)
+
 
 def search_song(artist, track):
     results = ytmusic.search(f"{artist} {track}")
-    # pprint(results)
     for r in results:
+        if r.get("resultType") not in ("song", "video"):
+            continue
         if is_match(r, track):
-            print(f"YT link with title {r.get("title", "")} has been found")
-            return r["videoId"]
-    
+            print(f"YT link with title {r.get('title', '')} has been found")
+            return r.get("videoId")
+
     return None
 
+
 def get_url(video_id):
-    return f"https://www.youtube.com/watch?v={video_id}"
+    return f"https://www.youtube.com/watch?v={video_id}" if video_id else None
 
 
-""" def download_audio(url):
-    yt = YouTube(url)
-    print(f"Title: {yt.title}")
-    stream = yt.streams.filter(only_audio=True).first()
-    stream.download("/tmp") """
-    
-def download_audio(url, artist, album, track):
-    if not already_downloaded(f"downloads/{safe_filename(artist)}/{safe_filename(album)}/{safe_filename(track)}"):
-        ydl_opts = {
-            "format": "bestaudio/best",
-            "outtmpl": f"downloads/{safe_filename(artist)}/{safe_filename(album)}/{safe_filename(track)}.%(ext)s",
-            "quiet": True,
-            "postprocessors": [{
-                "key": "FFmpegExtractAudio",
-                "preferredcodec": "mp3",
-                "preferredquality": "192",
-            }],
-        }
+def download_audio(url, artist, album, track, output_dir):
+    target = os.path.join(
+        output_dir,
+        safe_filename(artist),
+        safe_filename(album),
+        safe_filename(track),
+    )
 
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([url])
+    if already_downloaded(target):
+        print(f"Skipped (exists): {track}")
+        return
 
-def safe_download(args):
-    url, artist, album, track = args
-    
-    for i in range(3):
+    ydl_opts = {
+        "format": "bestaudio/best",
+        "outtmpl": target + ".%(ext)s",
+        "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
+        "postprocessors": [{
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "mp3",
+            "preferredquality": MP3_QUALITY,
+        }],
+    }
+
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        ydl.download([url])
+
+    print(f"Downloaded: {track}")
+
+
+def safe_download(song, output_dir):
+    url, artist, album, track = song
+
+    for attempt in range(1, 4):
         try:
-            download_audio(url, artist, album, track)
+            download_audio(url, artist, album, track, output_dir)
             return
-        except Exception:
-            if i == 2:
-                print(f"Failed permanently: {track} : {url}")
+        except Exception as e:
+            print(f"Attempt {attempt}/3 failed for {track}: {e}")
+            if attempt < 3:
+                time.sleep(attempt * 2)
 
-def download_many(songs):
+    print(f"Failed permanently: {track} : {url}")
+
+
+def download_many(songs, output_dir="downloads"):
+    if not songs:
+        print("Nothing to download.")
+        return
+
     with ThreadPoolExecutor(max_workers=5) as executor:
-        executor.map(safe_download, songs)
+        list(executor.map(partial(safe_download, output_dir=output_dir), songs))
+
 
 def already_downloaded(path):
     return os.path.exists(path + ".mp3")

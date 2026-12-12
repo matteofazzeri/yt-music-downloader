@@ -1,31 +1,31 @@
 # AGENTS.md
 
-Personal Python script pipeline, not a library/package: scraped YouTube title → MusicBrainz discography → `ytmusicapi` song search → `yt-dlp` MP3 downloads. No tests, linter, CI, or dependency manifest.
+Personal Python script pipeline, not a library/package: YouTube URL or artist name → MusicBrainz discography → `ytmusicapi` song search → `yt-dlp` MP3 downloads. No linter or CI.
 
 ## Run / verify
 
 - Run as `python src/main.py` **from the repo root**, not `python -m src.main`: there is no package/`__init__.py`, and modules use flat imports (`from music import *`) that rely on `src/` being the script dir on `sys.path`.
-- **Python ≥ 3.12 required.** `src/music.py` uses PEP 701 nested same-quote f-strings (lines 75, 144) that are `SyntaxError` on 3.10/3.11 (the system `python3` here is 3.10). Not fixable by flags — raise the interpreter or rewrite those strings.
-- Undeclared deps: `selenium`, `musicbrainzngs`, `ytmusicapi`, `yt-dlp`, `pytube` (imported but unused), plus **FFmpeg on PATH** (yt-dlp MP3 postprocessor). No `requirements.txt` — install manually.
-- No end-to-end run is possible on Linux as-is: `src/webscraping.py:8` hardcodes `D:\Projects\Gitea\LinkThatArtist\driver\msedgedriver.exe` and launches Selenium **at import time** (Edge only, despite bundled `geckodriver.exe`). Fix the path/OS before testing.
+- Python ≥ 3.10. Install deps with `pip install -r requirements.txt`; **FFmpeg must be on PATH** (yt-dlp MP3 postprocessor).
+- `python src/main.py` uses the `DEFAULT_URL` constant in `src/main.py`; pass a URL positionally, or `--artist "Name"` to skip YouTube entirely. `--list` prints links without downloading; `-o DIR` changes the output root.
+- `python src/stringEdit.py` runs the only self-check (filename/normalization asserts).
+- No end-to-end run is possible in this environment: dependencies are not installed and there is no FFmpeg.
 
 ## Current behavior / gotchas
 
-- Input URL is hardcoded at `src/main.py:6`; `main()` runs on import (line 32), no `__main__` guard, no CLI. Change line 6 to test another artist.
-- `getArtistName()` returns the full video title (e.g. `"Eminem - Lose Yourself [HD]"`), not the artist; everything downstream matches by substring (`artist["name"] in title`, `track in title`).
-- Discography is effectively a single release group: `limit = 1` and the pagination loop is commented out (`src/music.py:29-48`). Re-enable to fetch full catalogs.
-- `album = {}` is created outside the loop (`src/music.py:51`) and appended each iteration, so every entry in `albums` aliases the same dict. Create it inside the loop when fixing.
-- If no MusicBrainz artist matches, `artist_id`/`artist_name` are unbound → `UnboundLocalError` (`src/music.py:112`).
-- Track filtering: drop recordings < 60 s (`MIN_DURATION = 60000` ms) and titles containing `SKIP_KEYWORDS` (interlude, skit, intro, outro, remix, album, remastered) — `src/music.py:13-14`.
-- Downloads go to `downloads/<Artist>/<Album>/<Track>.mp3`; 5-thread pool, skips existing `.mp3`, 3 blind attempts with no per-attempt logging — only the final failure prints (`src/music.py:175-191`).
+- `get_video_title()` in `src/webscraping.py` reads yt-dlp metadata (no Selenium/browser). The committed `driver/*.exe` files are unused and can be deleted.
+- `Discography()` searches MusicBrainz by the full video title (e.g. `"Eminem - Lose Yourself [HD]"`) and matches artist names by case-insensitive substring. `--artist` passes the name straight through.
+- Pagination is enabled (`limit = 100`): the full release-group catalog is fetched, but only release groups with `primary-type == "Album"` and no secondary type are downloaded. Large catalogs mean many MusicBrainz + ytmusic requests and can take a long time; MusicBrainz is throttled to ~1 request/second.
+- If no MusicBrainz artist matches, `Discography()` raises `LookupError`; `main()` turns that into a clean exit.
+- Track filtering: drop recordings < 60 s (`MIN_DURATION = 60000` ms) and titles containing `SKIP_KEYWORDS` (interlude, skit, intro, outro, remix, album, remastered) — `src/music.py`.
+- `search_song()` only accepts `song`/`video` results with a `videoId`; unmatched tracks are printed and skipped.
+- Downloads go to `<output>/<Artist>/<Album>/<Track>.mp3` at 320 kbps; 5-thread pool, skips existing `.mp3`, 3 attempts with a short backoff, and the final failure prints. Source audio is already lossy, so 320 kbps MP3 is the best MP3 output, not lossless.
 - `downloads/` and `.env` are gitignored. `downloads/` contains the user's real MP3s — don't delete it. `.env` holds `USERNAME`/`PASSWORD` that no code reads.
-- README overpromises: it claims artist-name input and “generates a list of links”, but the code only takes a URL and downloads audio. Trust the code.
-- Committed `driver/*.exe` are Windows binaries; `src/__pycache__` includes stale `.pyc` for modules that no longer exist (`artist`, `selenium`).
-- No `.gitattributes`; a clean checkout shows every file as modified due to CRLF/LF churn. Check with `git diff --ignore-all-space` before assuming code changed.
+- `src/__pycache__` includes stale `.pyc` for modules that no longer exist (`artist`, `selenium`).
 
 ## Conventions
 
-- Match the existing plain-script style: flat `from x import *` imports, module-level globals (e.g. `driver`, `ytmusic`), no classes, no type hints, `print` as the only logging.
+- `.gitattributes` normalizes all text files to LF; don't hand-convert line endings.
+- Match the existing plain-script style: flat `from x import *` imports, module-level globals (e.g. `ytmusic`), no classes, no type hints, `print` as the only logging.
 - When changing behavior, also update the README's claims and this file's gotchas if they stop being true.
 
 ## graphify
