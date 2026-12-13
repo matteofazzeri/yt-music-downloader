@@ -66,6 +66,36 @@ def download_from_url(url, output_dir="downloads", list_only=False):
     return download_artist(name, output_dir, list_only)
 
 
+def download_selection(tracks, output_dir="downloads"):
+    songs = []
+
+    for track in tracks:
+        title = (track.get("title") or "").strip()
+        artist = (track.get("artist") or "").strip()
+        album = (track.get("album") or "").strip() or "Singles"
+
+        if not title or not artist:
+            print(f"Skipped invalid selection: {track}")
+            continue
+
+        video_id = search_song(artist=artist, track=title)
+        video_url = get_url(video_id)
+
+        if not video_url:
+            print(f"  no YouTube match, skipped: {artist} - {title}")
+            continue
+
+        songs.append({
+            "title": title,
+            "artist": artist,
+            "album": album,
+            "url": video_url,
+        })
+
+    download_many(songs, output_dir)
+    return songs
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")

@@ -65,9 +65,20 @@ app.add_middleware(
 )
 
 
+class SearchRequest(BaseModel):
+    target: str = ""
+
+
+class SelectionTrack(BaseModel):
+    title: str
+    album: str = ""
+    artist: str
+
+
 class DownloadRequest(BaseModel):
     mode: str = "artist"
     target: str = ""
+    tracks: list[SelectionTrack] = []
 
 
 _jobs = {}
@@ -102,11 +113,13 @@ def _job_json(job, include_log=True):
     return data
 
 
-def _run_download(mode, target, root):
-    from main import download_artist, download_from_url
+def _run_download(mode, target, root, tracks=None):
+    from main import download_artist, download_from_url, download_selection
 
     if mode == "artist":
         download_artist(target, root)
+    elif mode == "selection":
+        download_selection(tracks or [], root)
     else:
         download_from_url(target, root)
 
@@ -126,7 +139,12 @@ def _worker_loop():
             state = "error"
             try:
                 with redirect_stdout(job["_log"]):
-                    _run_download(job["mode"], job["target"], str(DOWNLOAD_ROOT))
+                    _run_download(
+                        job["mode"],
+                        job["target"],
+                        str(DOWNLOAD_ROOT),
+                        job.get("tracks"),
+                    )
                 state = "done"
             except Exception:
                 job["_log"].write(traceback.format_exc())
@@ -207,18 +225,9 @@ def cover(track: str = ""):
     )
 
 
-@app.post("/api/download", status_code=202)
-def download(payload: DownloadRequest, background_tasks: BackgroundTasks):
-    global _job_counter
-
-    mode = payload.mode.strip().lower()
+@app.post("/api/search")
+def search(payload: SearchRequest):
     target = payload.target.strip()
-
-    if mode not in ("artist", "url"):
-        raise HTTPException(
-            status_code=400,
-            detail="mode must be 'artist' or 'url'.",
-        )
 
     if not target:
         raise HTTPException(
@@ -226,11 +235,67 @@ def download(payload: DownloadRequest, background_tasks: BackgroundTasks):
             detail="target must not be empty.",
         )
 
-    if mode == "url" and not target.startswith(("http://", "https://")):
+    from music import preview_artist
+
+    try:
+        return preview_artist(target)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.post("/api/download", status_code=202)
+def download(payload: DownloadRequest, background_tasks: BackgroundTasks):
+    global _job_counter
+
+    mode = payload.mode.strip().lower()
+    target = payload.target.strip()
+
+    if mode not in ("artist", "url", "selection"):
         raise HTTPException(
             status_code=400,
-            detail="target must start with http:// or https://.",
+            detail="mode must be 'artist', 'url' or 'selection'.",
         )
+
+    tracks = []
+
+    if mode == "selection":
+        if not payload.tracks:
+            raise HTTPException(
+                status_code=400,
+                detail="tracks must not be empty.",
+            )
+
+        for track in payload.tracks:
+            title = track.title.strip()
+            artist = track.artist.strip()
+
+            if not title or not artist:
+                raise HTTPException(
+                    status_code=400,
+                    detail="every track needs a title and an artist.",
+                )
+
+            tracks.append({
+                "title": title,
+                "album": track.album.strip(),
+                "artist": artist,
+            })
+
+        target = target or (
+            "1 track" if len(tracks) == 1 else f"{len(tracks)} tracks"
+        )
+    else:
+        if not target:
+            raise HTTPException(
+                status_code=400,
+                detail="target must not be empty.",
+            )
+
+        if mode == "url" and not target.startswith(("http://", "https://")):
+            raise HTTPException(
+                status_code=400,
+                detail="target must start with http:// or https://.",
+            )
 
     with _job_lock:
         _job_counter += 1
@@ -243,6 +308,7 @@ def download(payload: DownloadRequest, background_tasks: BackgroundTasks):
             "started": None,
             "finished": None,
             "_log": JobLog(),
+            "tracks": tracks,
         }
         _jobs[job["id"]] = job
 

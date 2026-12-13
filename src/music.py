@@ -97,7 +97,7 @@ def _release_group_songs(rg):
         return []
 
 
-def Discography(music_video_title):
+def _artist_release_groups(music_video_title):
     musicbrainzngs.set_useragent("linkthatartist", "0.0.1")
     musicbrainzngs.set_rate_limit(1)
 
@@ -126,6 +126,12 @@ def Discography(music_video_title):
         if len(batch) < limit:
             break
         offset += limit
+
+    return rgs, artist_name
+
+
+def Discography(music_video_title):
+    rgs, artist_name = _artist_release_groups(music_video_title)
 
     albums = []
 
@@ -174,6 +180,37 @@ def Discography(music_video_title):
     print(f"Number of albums: {len(albums)}, singles: {len(singles)}")
 
     return albums, artist_name
+
+
+def preview_artist(artist_name):
+    rgs, matched_name = _artist_release_groups(artist_name)
+
+    releases = []
+
+    for rg in rgs:
+        if not (_is_release_type(rg, "Album") or _is_release_type(rg, "Single")):
+            continue
+
+        songs = _release_group_songs(rg)
+
+        if not songs:
+            continue
+
+        releases.append({
+            "id": rg["id"],
+            "title": rg["title"],
+            "type": rg["primary-type"],
+            "year": songs[0].get("year", ""),
+            "tracks": [
+                {
+                    "title": song["title"],
+                    "duration": round(song["length"] / 1000),
+                }
+                for song in songs
+            ],
+        })
+
+    return {"artist": matched_name, "releases": releases}
 
 
 def is_match(result, track):
