@@ -1,0 +1,108 @@
+<script setup>
+import { computed } from 'vue'
+import { formatTime } from '../format.js'
+
+const props = defineProps({
+  query: { type: String, default: '' },
+  results: {
+    type: Object,
+    default: () => ({ artists: [], albums: [], tracks: [] }),
+  },
+})
+
+const emit = defineEmits(['select-artist', 'select-album', 'select-track'])
+
+const total = computed(
+  () => props.results.artists.length + props.results.albums.length + props.results.tracks.length,
+)
+</script>
+
+<template>
+  <section>
+    <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Search</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight">Results for “{{ query }}”</h1>
+      </div>
+      <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+        {{ total }} results
+      </span>
+    </header>
+
+    <p v-if="!total" class="text-sm text-muted">No results for “{{ query }}”.</p>
+
+    <div v-else class="space-y-10">
+      <section v-if="results.artists.length">
+        <h2 class="mb-3 text-lg font-semibold">Artists</h2>
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
+          <button
+            v-for="name in results.artists"
+            :key="name"
+            type="button"
+            class="flex items-center gap-3 rounded-xl bg-panel p-3 text-left transition hover:bg-white/10"
+            @click="emit('select-artist', name)"
+          >
+            <span
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-700 to-zinc-900 text-lg"
+              aria-hidden="true"
+            >
+              ♪
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate font-semibold">{{ name }}</span>
+              <span class="block truncate text-xs text-muted">Artist</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section v-if="results.albums.length">
+        <h2 class="mb-3 text-lg font-semibold">Albums</h2>
+        <div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
+          <button
+            v-for="item in results.albums"
+            :key="`${item.artist}|${item.album}`"
+            type="button"
+            class="rounded-xl bg-panel p-4 text-left transition hover:bg-white/10"
+            @click="emit('select-album', item.artist, item.album)"
+          >
+            <span class="relative mb-4 block aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black">
+              <img
+                v-if="item.cover"
+                :src="item.cover"
+                :alt="`${item.album} cover`"
+                class="h-full w-full object-cover"
+              />
+              <span v-else class="absolute inset-0 flex items-center justify-center text-4xl text-white/20" aria-hidden="true">
+                ♪
+              </span>
+            </span>
+            <span class="block truncate font-semibold">{{ item.album }}</span>
+            <span class="block truncate text-sm text-muted">{{ item.artist }} · {{ item.count }} tracks</span>
+          </button>
+        </div>
+      </section>
+
+      <section v-if="results.tracks.length">
+        <h2 class="mb-3 text-lg font-semibold">Songs</h2>
+        <ul class="space-y-1">
+          <li v-for="track in results.tracks" :key="track.id">
+            <button
+              type="button"
+              class="flex w-full items-center gap-4 rounded-md px-3 py-2 text-left text-sm transition hover:bg-white/10"
+              @click="emit('select-track', track)"
+            >
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-medium">{{ track.title }}</span>
+                <span class="block truncate text-xs text-muted">{{ track.artist }} · {{ track.album }}</span>
+              </span>
+              <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">
+                {{ formatTime(track.duration) }}
+              </span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </section>
+</template>

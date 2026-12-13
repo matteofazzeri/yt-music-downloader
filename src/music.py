@@ -8,6 +8,13 @@ import musicbrainzngs
 from ytmusicapi import YTMusic
 
 from stringEdit import *
+from tagging import fetch_cover, has_core_tags, write_tags
+
+try:
+    import imageio_ffmpeg
+    FFMPEG_LOCATION = imageio_ffmpeg.get_ffmpeg_exe()
+except Exception:
+    FFMPEG_LOCATION = None
 
 ytmusic = YTMusic()
 
@@ -18,6 +25,13 @@ MP3_QUALITY = "320"  # source audio is already lossy; 320 kbps is the best MP3 o
 
 def _is_release_type(rg, primary_type):
     return rg.get("primary-type") == primary_type and not rg.get("secondary-type-list")
+
+
+def _int(value, default=0):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def _release_group_songs(rg):
@@ -32,13 +46,24 @@ def _release_group_songs(rg):
         release_id = releases[0]["id"]
 
         rs = musicbrainzngs.get_release_by_id(id=release_id, includes=["recordings"])
+        release = rs["release"]
 
         print(f"fetching {rg['title']}'s songs..")
 
+        album = rg["title"]
+        year = (rg.get("first-release-date") or release.get("date") or "")[:4]
+        media = release.get("medium-list", [])
+        total_discs = len(media)
+        cover_url = f"https://coverartarchive.org/release-group/{rg['id']}/front-500"
+
         songs = []
 
-        for medium in rs["release"].get("medium-list", []):
-            for track in medium.get("track-list", []):
+        for medium in media:
+            disc_number = _int(medium.get("position"), 1)
+            tracks = medium.get("track-list", [])
+            total_tracks = _int(medium.get("track-count"), len(tracks))
+
+            for index, track in enumerate(tracks, 1):
                 title = track["recording"]["title"].lower()
                 length = track.get("length") or track["recording"].get("length")
 
@@ -53,10 +78,16 @@ def _release_group_songs(rg):
 
                 songs.append({
                     "id": track["id"],
-                    "number": track["position"],
                     "title": track["recording"]["title"],
                     "recording_id": track["recording"]["id"],
-                    "length": int(length)
+                    "length": int(length),
+                    "album": album,
+                    "track_number": _int(track.get("position"), index),
+                    "total_tracks": total_tracks,
+                    "disc_number": disc_number,
+                    "total_discs": total_discs,
+                    "year": year,
+                    "cover_url": cover_url,
                 })
 
         return songs
@@ -132,6 +163,12 @@ def Discography(music_video_title):
             singles.append(song)
 
     if singles:
+        for number, song in enumerate(singles, 1):
+            song["album"] = "Singles"
+            song["track_number"] = number
+            song["total_tracks"] = len(singles)
+            song["disc_number"] = 1
+            song["total_discs"] = 1
         albums.append(("Singles", singles))
 
     print(f"Number of albums: {len(albums)}, singles: {len(singles)}")
@@ -162,16 +199,26 @@ def get_url(video_id):
     return f"https://www.youtube.com/watch?v={video_id}" if video_id else None
 
 
-def download_audio(url, artist, album, track, output_dir):
+def download_audio(song, output_dir):
+    url = song["url"]
+    artist = song["artist"]
+    album = song["album"]
+    track = song["title"]
+
     target = os.path.join(
         output_dir,
         safe_filename(artist),
         safe_filename(album),
         safe_filename(track),
     )
+    mp3_path = target + ".mp3"
 
-    if already_downloaded(target):
-        print(f"Skipped (exists): {track}")
+    if os.path.exists(mp3_path):
+        if not has_core_tags(mp3_path):
+            write_tags(mp3_path, song, fetch_cover(song.get("cover_url")))
+            print(f"Tagged existing: {track}")
+        else:
+            print(f"Skipped (exists): {track}")
         return
 
     ydl_opts = {
@@ -187,25 +234,32 @@ def download_audio(url, artist, album, track, output_dir):
         }],
     }
 
+    if FFMPEG_LOCATION:
+        ydl_opts["ffmpeg_location"] = FFMPEG_LOCATION
+
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([url])
 
+    if not os.path.exists(mp3_path):
+        raise FileNotFoundError(f"MP3 was not created: {mp3_path}")
+
+    write_tags(mp3_path, song, fetch_cover(song.get("cover_url")))
     print(f"Downloaded: {track}")
 
 
 def safe_download(song, output_dir):
-    url, artist, album, track = song
+    track = song["title"]
 
     for attempt in range(1, 4):
         try:
-            download_audio(url, artist, album, track, output_dir)
+            download_audio(song, output_dir)
             return
         except Exception as e:
             print(f"Attempt {attempt}/3 failed for {track}: {e}")
             if attempt < 3:
                 time.sleep(attempt * 2)
 
-    print(f"Failed permanently: {track} : {url}")
+    print(f"Failed permanently: {track} : {song['url']}")
 
 
 def download_many(songs, output_dir="downloads"):
@@ -215,7 +269,3 @@ def download_many(songs, output_dir="downloads"):
 
     with ThreadPoolExecutor(max_workers=5) as executor:
         list(executor.map(partial(safe_download, output_dir=output_dir), songs))
-
-
-def already_downloaded(path):
-    return os.path.exists(path + ".mp3")

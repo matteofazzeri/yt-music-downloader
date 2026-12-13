@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 
 from music import *
 from webscraping import get_video_title
@@ -18,19 +19,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def main():
-    args = parse_args()
-    output_dir = os.path.expanduser(args.output)
-
-    name = args.artist or get_video_title(args.url)
-    if not name:
-        raise SystemExit("Could not read the YouTube video title.")
-
-    try:
-        albums, artist = Discography(name)
-    except LookupError as e:
-        raise SystemExit(e)
-
+def build_songs(albums, artist, list_only=False):
     songs = []
 
     for album, tracks in albums:
@@ -44,13 +33,53 @@ def main():
                 print(f"  no YouTube match, skipped: {artist} - {song['title']}")
                 continue
 
-            if args.list:
+            if list_only:
                 print(video_url)
-            else:
-                songs.append((video_url, artist, album, song["title"]))
+                continue
 
-    if not args.list:
+            entry = dict(song)
+            entry.update({
+                "url": video_url,
+                "artist": artist,
+                "album": song.get("album") or album,
+            })
+            songs.append(entry)
+
+    return songs
+
+
+def download_artist(artist, output_dir="downloads", list_only=False):
+    albums, artist_name = Discography(artist)
+    songs = build_songs(albums, artist_name, list_only)
+
+    if not list_only:
         download_many(songs, output_dir)
+
+    return songs
+
+
+def download_from_url(url, output_dir="downloads", list_only=False):
+    name = get_video_title(url)
+    if not name:
+        raise LookupError("Could not read the YouTube video title.")
+
+    return download_artist(name, output_dir, list_only)
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+    args = parse_args()
+    output_dir = os.path.expanduser(args.output)
+
+    try:
+        if args.artist:
+            download_artist(args.artist, output_dir, args.list)
+        else:
+            download_from_url(args.url, output_dir, args.list)
+    except LookupError as e:
+        raise SystemExit(e)
 
 
 if __name__ == "__main__":

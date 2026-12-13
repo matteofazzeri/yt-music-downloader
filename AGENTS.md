@@ -1,32 +1,48 @@
 # AGENTS.md
 
-Personal Python script pipeline, not a library/package: YouTube URL or artist name → MusicBrainz discography → `ytmusicapi` song search → `yt-dlp` MP3 downloads. No linter or CI.
+Personal Python music pipeline: YouTube URL or artist name → MusicBrainz discography → `ytmusicapi` song search → `yt-dlp` MP3 downloads, plus a FastAPI REST backend and a Vue 3 + Vite + Tailwind SPA in `frontend/`. No linter or CI.
 
 ## Run / verify
 
-- Run as `python src/main.py` **from the repo root**, not `python -m src.main`: there is no package/`__init__.py`, and modules use flat imports (`from music import *`) that rely on `src/` being the script dir on `sys.path`.
-- Python ≥ 3.10. Install deps with `pip install -r requirements.txt`; **FFmpeg must be on PATH** (yt-dlp MP3 postprocessor).
-- `python src/main.py` uses the `DEFAULT_URL` constant in `src/main.py`; pass a URL positionally, or `--artist "Name"` to skip YouTube entirely. `--list` prints links without downloading; `-o DIR` changes the output root.
-- `python src/stringEdit.py` runs the only self-check (filename/normalization asserts).
-- No end-to-end run is possible in this environment: dependencies are not installed and there is no FFmpeg.
+- Run from the repo root as `python src/main.py` / `python src/api.py`, not `python -m src.main`: there is no package/`__init__.py`, and modules use flat imports (`from music import *`) that rely on `src/` being on `sys.path`.
+- Python ≥ 3.10. Install deps with `pip install -r requirements.txt`. FFmpeg comes from `imageio-ffmpeg` (`FFMPEG_LOCATION` in `src/music.py`); no system FFmpeg is required. The frontend needs Node.js `^20.19.0 || >=22.12.0`.
+- `python src/main.py` uses the `DEFAULT_URL` constant in `src/main.py`; pass a URL positionally, or `--artist "Name"` to skip YouTube. `--list` prints links without downloading; `-o DIR` changes the output root.
+- `python src/api.py` starts the FastAPI backend on [http://127.0.0.1:8000](http://127.0.0.1:8000) (interactive docs at `/docs`). `-o DIR` selects the library, `--host`/`--port` change binding, `--reload` enables auto-reload. The packaged app defaults to `~/Music/LinkThatArtist`; running from source defaults to `downloads/`.
+- Equivalent direct uvicorn start from the repo root: `uvicorn api:app --app-dir src --host 127.0.0.1 --port 8000` (add `--reload` in development). Use one worker: jobs live in process memory.
+- Smoke test: `curl http://127.0.0.1:8000/api/library` and `curl http://127.0.0.1:8000/api/jobs`.
+- Frontend: `cd frontend && npm install` once, then `npm run dev` on port 5173. Run it alongside `python src/api.py` in a second terminal; open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies `/api` to `http://127.0.0.1:8000`. `npm run build` writes `frontend/dist`; `npm run preview` serves it on port 4173.
+- Self-checks: `python src/stringEdit.py` (filename/normalization) and `python src/tagging.py` (ID3 tag writing on a temporary file).
+- Packaging is not set up for the API + frontend split; run the backend and frontend separately with the commands above.
 
 ## Current behavior / gotchas
 
-- `get_video_title()` in `src/webscraping.py` reads yt-dlp metadata (no Selenium/browser). The committed `driver/*.exe` files are unused and can be deleted.
+- `get_video_title()` in `src/webscraping.py` reads yt-dlp metadata (no Selenium/browser).
 - `Discography()` searches MusicBrainz by the full video title (e.g. `"Eminem - Lose Yourself [HD]"`) and matches artist names by case-insensitive substring. `--artist` passes the name straight through.
 - Pagination is enabled (`limit = 100`): the full release-group catalog is fetched. `Album` release groups (no secondary type) are downloaded by album; `Single` release groups go into a `Singles` folder, skipping tracks already on an album by recording ID or version-stripped normalized title (`base_title`). EPs are skipped. Large catalogs mean many MusicBrainz + ytmusic requests and can take a long time; MusicBrainz is throttled to ~1 request/second.
-- If no MusicBrainz artist matches, `Discography()` raises `LookupError`; `main()` turns that into a clean exit.
+- If no MusicBrainz artist matches, `Discography()` raises `LookupError`; `main()` and the API download worker turn that into a clean failure.
 - Track filtering: drop recordings < 60 s (`MIN_DURATION = 60000` ms) and titles containing `SKIP_KEYWORDS` (interlude, skit, intro, outro, remix, album, remastered) — `src/music.py`.
 - `search_song()` only accepts `song`/`video` results with a `videoId`; unmatched tracks are printed and skipped.
+- Song dicts now carry `album`, `track_number`, `total_tracks`, `disc_number`, `total_discs`, `year`, and `cover_url` from MusicBrainz. `download_audio()` writes them as ID3v2.3 tags with `mutagen` after yt-dlp finishes, and embeds Cover Art Archive `front-500` art when available. Existing untagged MP3s are tagged when a run matches them; files that already have title/artist/album tags are left alone.
 - Downloads go to `<output>/<Artist>/<Album>/<Track>.mp3` at 320 kbps (`Singles` is used as the album for non-album singles); 5-thread pool, skips existing `.mp3`, 3 attempts with a short backoff, and the final failure prints. Source audio is already lossy, so 320 kbps MP3 is the best MP3 output, not lossless.
+- `src/library.py` owns library scanning, APIC cover extraction, path-safety checks, and the thread-safe `JobLog`. `scan_library()` returns raw metadata plus `has_cover`; `src/api.py` adds relative `stream`/`cover` API paths, so the Vue client must prefix them with the API base URL (or use the Vite proxy).
+- `src/api.py` is the FastAPI backend (no HTML). Endpoints: `GET /api/library` → `{tracks, count, root}`; `GET /api/stream/{path}` → `audio/mpeg` with HTTP Range via `FileResponse`; `GET /api/cover?track=<id>` → image bytes or 404; `GET /api/jobs` → `{jobs}` with the latest 20 jobs and their logs; `POST /api/download` with `{mode: "artist"|"url", target}` → 202 `{job}` with the new ID and `state: "queued"` (no log in the create response). Errors use FastAPI's `{"detail": ...}` shape (400 for invalid input, 422 for schema errors).
+- Job states are `queued`, `running`, `done`, `error`. `BackgroundTasks` enqueues the job into one `queue.Queue`; a single daemon worker thread runs downloads sequentially and captures `print` output into the per-job `JobLog`. Jobs are in memory: run one uvicorn worker, and a restart drops queued/running jobs. The CLI disables uvicorn access logs so `/api/jobs` polling doesn't pollute the captured download log.
+- CORS defaults to the Vite dev/preview origins (`localhost`/`127.0.0.1` on 5173 and 4173). Override with the comma-separated `LTA_CORS_ORIGINS` env var. `LTA_DOWNLOAD_ROOT` sets the library root when not using the CLI.
+- `frontend/` is Vue 3 + Vite + Tailwind v4. Tailwind is wired through `@tailwindcss/vite`; the Spotify dark tokens live in `src/style.css` under `@theme` (no `tailwind.config.js`). `App.vue` fetches `/api/library` once, groups tracks by artist/album, owns the `playQueue` + `currentIndex`, and switches `currentView` (`home`/`artists`/`album`/`search`). The header search filters artists, album names, and track titles case-insensitively and enters `search` on input; `SearchView.vue` shows the three result groups. Views: `Library.vue` (flat Home list), `ArtistsView.vue` (artist cards, then album cards after selecting an artist), `AlbumView.vue` (album header + tracks); `Player.vue` has previous/play/next and auto-advances on `ended`. Vite proxies `/api` to `127.0.0.1:8000`. `DownloadForm.vue` polls `/api/jobs` every 2 s and emits `download-completed`, which makes `App.vue` refetch the library.
 - `downloads/` and `.env` are gitignored. `downloads/` contains the user's real MP3s — don't delete it. `.env` holds `USERNAME`/`PASSWORD` that no code reads.
-- `src/__pycache__` includes stale `.pyc` for modules that no longer exist (`artist`, `selenium`).
 
 ## Conventions
 
 - `.gitattributes` normalizes all text files to LF; don't hand-convert line endings.
-- Match the existing plain-script style: flat `from x import *` imports, module-level globals (e.g. `ytmusic`), no classes, no type hints, `print` as the only logging.
+- Match the existing plain-script style: flat imports (`from music import *` in the pipeline, explicit imports in `api.py`/`library.py`), module-level globals (e.g. `ytmusic`), no type hints outside Pydantic request models, `print` as the only logging. Classes are only for framework/state needs (`JobLog`, the FastAPI app object, Pydantic models).
+- Frontend style: Vue 3 `<script setup>`, Tailwind utility classes in templates, shared colors in the `@theme` block of `frontend/src/style.css`; keep all API calls under `/api` so the Vite proxy works.
 - When changing behavior, also update the README's claims and this file's gotchas if they stop being true.
+
+## Git Workflow
+
+- **Dopo ogni modifica significativa che completa un task o un sotto-task, esegui automaticamente un commit.**
+- Usa messaggi di commit chiari e descrittivi, seguendo la specifica Conventional Commits (es. `feat: ...`, `fix: ...`, `refactor: ...`).
+- Esegui prima `git add -A` per includere tutte le modifiche.
 
 ## graphify
 
@@ -35,6 +51,7 @@ This project has a knowledge graph at graphify-out/ with god nodes, community st
 When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 
 Rules:
+
 - When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.

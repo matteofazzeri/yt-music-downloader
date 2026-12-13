@@ -1,4 +1,8 @@
-# FFmpeg must be installed on PATH; it is not a Python package.
+# FFmpeg is bundled by imageio-ffmpeg; no system install is required.
+fastapi
+imageio-ffmpeg
 musicbrainzngs
+mutagen
+uvicorn[standard]
 yt-dlp
 ytmusicapi

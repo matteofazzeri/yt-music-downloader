@@ -1,8 +1,40 @@
 # LinkThatArtist
 
-Download an artist's album discography from MusicBrainz as MP3 files, sourced from the best available YouTube audio.
+Download an artist's album discography from MusicBrainz as tagged MP3 files, then browse and play it in a local Spotify-style web app.
 
-## Usage
+## Run locally
+
+From the repo root, in two terminals:
+
+```sh
+# Terminal 1 — API backend
+pip install -r requirements.txt
+python src/api.py
+
+# Terminal 2 — Vue frontend
+cd frontend
+npm install
+npm run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies `/api` to the FastAPI backend on `127.0.0.1:8000`, so start the backend first. The SPA loads the library, plays tracks, and queues downloads; the list refreshes automatically when a download completes.
+
+## API backend
+
+The backend scans the library, streams tracks with HTTP Range support, serves embedded covers, and queues downloads by artist name or YouTube URL. Interactive docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+- `-o DIR` / `--downloads DIR` points at an existing library (default `downloads/` when running from source, `~/Music/LinkThatArtist` when packaged).
+- `--host 0.0.0.0` exposes it on your LAN. There is no login, so keep it to trusted networks.
+- `--port 8000` changes the port; `--reload` enables auto-reload for development.
+- CORS allows the Vite dev/preview origins on ports 5173 and 4173. Override with `LTA_CORS_ORIGINS`. Run one worker process: jobs are kept in memory.
+
+## Frontend
+
+Vue 3 + Vite + Tailwind CSS v4 with a Spotify-style dark theme. `App.vue` fetches the library once and groups it by artist and album. The sidebar switches between Home (all tracks), Artists (artist cards, then album cards), and an album view; the top search bar filters artists, albums, and songs into a dedicated results view. The bottom player has previous/play/next controls and plays through the current queue, advancing automatically.
+
+`npm run build` writes the production bundle to `frontend/dist`; `npm run preview` serves it on port 4173.
+
+## CLI
 
 ```sh
 python src/main.py "https://www.youtube.com/watch?v=xFYQQPAOz7Y"
@@ -14,10 +46,18 @@ python src/main.py --artist "Eminem" --list
 - `--list` prints YouTube links without downloading.
 - `-o DIR` changes the output directory (default `downloads`).
 
-Files go to `downloads/<Artist>/<Album>/<Track>.mp3`, encoded at 320 kbps. Existing MP3s are skipped. Album release groups are downloaded normally; single-only tracks go to `downloads/<Artist>/Singles/`, and tracks already present on an album are skipped. EPs are skipped.
+Files go to `<output>/<Artist>/<Album>/<Track>.mp3`, encoded at 320 kbps. Existing MP3s are skipped. Album release groups are downloaded normally; single-only tracks go to `<Artist>/Singles/`, and tracks already present on an album are skipped. EPs are skipped.
+
+Every new download is tagged with MusicBrainz metadata (title, artist, album artist, album, track/total, disc/total, year) and front cover art from the Cover Art Archive when one exists. Existing untagged MP3s are tagged too when a download run finds them. Source audio is already lossy, so 320 kbps MP3 is the best MP3 output, not lossless.
+
+## Packaging
+
+Packaging is not set up for the API + frontend split yet. Run the backend and frontend separately with the commands above.
 
 ## Requirements
 
 - Python 3.10+
-- [FFmpeg](https://ffmpeg.org/) on `PATH`
+- Node.js `^20.19.0 || >=22.12.0` and npm for the frontend
 - `pip install -r requirements.txt`
+- `cd frontend && npm install`
+- FFmpeg is provided by `imageio-ffmpeg`; no system FFmpeg is needed.
