@@ -18,8 +18,11 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from library import JobLog, _media_path, _read_cover, scan_library
+from logger import get_logger, setup_logging
 
 SRC_DIR = Path(__file__).resolve().parent
+
+logger = get_logger(__name__)
 
 
 def default_downloads():
@@ -338,15 +341,16 @@ def parse_args():
 
 
 def main():
+    setup_logging()
+
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     args = parse_args()
     configure_library(args.downloads)
 
-    print(
-        f"LinkThatArtist API: http://{args.host}:{args.port}  (library: {DOWNLOAD_ROOT})",
-        flush=True,
+    logger.info(
+        f"LinkThatArtist API: http://{args.host}:{args.port}  (library: {DOWNLOAD_ROOT})"
     )
 
     if args.reload:

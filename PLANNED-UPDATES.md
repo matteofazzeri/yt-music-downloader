@@ -1,7 +1,19 @@
-
 # LinkThatArtist - Planned Updates Roadmap
 
 Questo documento traccia le funzionalità discusse e pianificate per l'evoluzione dell'applicazione da semplice downloader a un vero e proprio player musicale locale (stile Spotify) con un backend intelligente.
+
+## 📝 Fase 0: Logging e Monitoraggio (Prerequisito)
+
+Obiettivo: Implementare un sistema di log strutturato per monitorare le prestazioni, tracciare le chiamate API esterne e facilitare il debug, prima di introdurre il DB.
+
+- [x] **Setup Modulo Logger**: Creare `src/logger.py` usando il modulo standard `logging` di Python.
+- [x] **Output Multiplo**: Configurare il logger per scrivere sia su console (stdout) che su un file rotante (es. `logs/app.log` con `RotatingFileHandler` per evitare file infiniti).
+- [x] **Formattazione**: Ogni riga di log deve includere Data, Ora, Livello (INFO, WARNING, ERROR) e il modulo (es. `[2026-12-13 15:30:00] [INFO] [music.py] - Fetching album X`).
+- [x] **Refactoring**: Sostituire i `print()` sparsi nel codice con le chiamate `logger.info()`, `logger.error()`, ecc.
+- [x] **Log Specifici**:
+  - Aggiungere un log prima e dopo ogni richiesta a MusicBrainz (per misurare i tempi).
+  - Loggare il tempo totale impiegato da `preview_artist` alla fine della funzione.
+  - Loggare i task in background (inizio download, fine download, errori).
 
 ## 🏗️ Fase 1: Database Locale e Caching (Backend)
 
@@ -19,10 +31,10 @@ Obiettivo: Ridurre le chiamate alle API esterne (MusicBrainz/YouTube), velocizza
 
 Obiettivo: Implementare il flusso "Search -> Preview -> Select -> Download".
 
-- [x] **Backend**: Aggiungere `POST /api/search` che restituisce album e tracce senza scaricare.
-- [x] **Backend**: Modificare `POST /api/download` per accettare `{ "mode": "selection", "tracks": [...] }`.
-- [x] **Frontend**: Creare `PreviewModal.vue` o una vista dedicata per mostrare gli album trovati con checkbox e tracce espandibili.
-- [x] **Frontend**: Permettere l'invio della lista di tracce selezionate al backend.
+- [X] **Backend**: Aggiungere `POST /api/search` che restituisce album e tracce senza scaricare.
+- [X] **Backend**: Modificare `POST /api/download` per accettare `{ "mode": "selection", "tracks": [...] }`.
+- [X] **Frontend**: Creare `PreviewModal.vue` o una vista dedicata per mostrare gli album trovati con checkbox e tracce espandibili.
+- [X] **Frontend**: Permettere l'invio della lista di tracce selezionate al backend.
 
 ## ⏱️ Fase 3: Demone di Aggiornamento (Backend)
 
@@ -33,6 +45,24 @@ Obiettivo: Controllare in background se ci sono nuovi album degli artisti nel DB
   - Se non ci sono novità, raddoppiare `check_interval` (1 giorno -> 2 -> 4 -> 8 -> 16 -> max 30 giorni).
   - Se ci sono nuovi album, resettare a 1 giorno e aggiornare il DB.
 - [ ] **Notifiche (Opzionale)**: Valutare come notificare l'utente (es. un badge nella UI).
+
+## ⚡ Fase 3.5: Coda di Pre-Fetch e Scheduling Intelligente (Backend)
+
+Obiettivo: Velocizzare la ricerca pre-caricando i dati in background durante i momenti di inattività, aggirando i limiti dell'API di MusicBrainz.
+
+- [ ] **Database**: Aggiungere la tabella `prefetch_queue` (`id`, `artist_name`, `status`, `created_at`).
+- [ ] **API**: Creare `POST /api/prefetch` per aggiungere artisti alla coda e `GET /api/prefetch` per vedere lo stato.
+- [ ] **Worker di Pre-Fetch**: Creare un task asincrono che consuma la coda. Questo worker deve:
+  - Chiamare `preview_artist` e salvare i risultati nel DB.
+  - Rispettare il rate-limit di MusicBrainz.
+- [ ] **Scheduling (Idle Detection)**:
+  - Tracciare l'ultima richiesta API dell'utente (`last_user_activity`).
+  - Il worker di pre-fetch processa la coda **solo** se l'utente è inattivo da più di 5 minuti.
+- [ ] **Scheduling (Quiet Hours)**:
+  - Configurare una fascia oraria (es. 02:00 - 06:00) in cui il worker può processare la coda a piena velocità, indipendentemente dall'attività dell'utente.
+- [ ] **UI (Frontend)**:
+  - Aggiungere un pulsante "Aggiungi alla coda in background" nella modale di ricerca.
+  - Una piccola sezione (o icona) che mostra lo stato della coda di pre-fetch (es. "3 artisti in attesa di analisi").
 
 ## 🎵 Fase 4: Player e UX (Frontend)
 

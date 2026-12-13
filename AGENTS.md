@@ -39,7 +39,8 @@ Personal Python music pipeline: YouTube URL or artist name → MusicBrainz disco
 ## Conventions
 
 - `.gitattributes` normalizes all text files to LF; don't hand-convert line endings.
-- Match the existing plain-script style: flat imports (`from music import *` in the pipeline, explicit imports in `api.py`/`library.py`), module-level globals (e.g. `ytmusic`), no type hints outside Pydantic request models, `print` as the only logging. Classes are only for framework/state needs (`JobLog`, the FastAPI app object, Pydantic models).
+- Match the existing plain-script style: flat imports (`from music import *` in the pipeline, explicit imports in `api.py`/`library.py`), module-level globals (e.g. `ytmusic`), no type hints outside Pydantic request models. Classes are only for framework/state needs (`JobLog`, the FastAPI app object, Pydantic models).
+- Logging: use `src/logger.get_logger(__name__)` in each module; `logger.info()` / `logger.warning()` / `logger.error()` replace `print`. Console + rotating file (`logs/app.log`, 5 MB, 3 backups) via `logger.setup_logging()` at entry points (`main.py`, `api.py`).
 - Frontend style: Vue 3 `<script setup>`, Tailwind utility classes in templates, shared colors in the `@theme` block of `frontend/src/style.css`; keep all API calls under `/api` so the Vite proxy works.
 - When changing behavior, also update the README's claims and this file's gotchas if they stop being true.
 

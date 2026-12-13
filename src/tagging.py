@@ -1,9 +1,12 @@
 import urllib.request
 
+from logger import get_logger
 from mutagen.id3 import APIC, ID3, ID3NoHeaderError, TALB, TIT2, TPE1, TPE2, TPOS, TRCK, TYER
 
 USER_AGENT = "LinkThatArtist/0.1"
 _covers = {}
+
+logger = get_logger(__name__)
 
 
 def fetch_cover(url):
@@ -21,7 +24,7 @@ def fetch_cover(url):
         _covers[url] = (data, mime)
         return _covers[url]
     except Exception as e:
-        print(f"  cover unavailable: {e}")
+        logger.debug(f"Cover unavailable: {e}")
         return None
 
 
@@ -103,4 +106,4 @@ if __name__ == "__main__":
         with open(path, "rb") as handle:
             assert handle.read(5) == b"ID3\x03\x00"
 
-    print("tagging ok")
+    logger.info("tagging ok")

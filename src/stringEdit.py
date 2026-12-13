@@ -1,5 +1,9 @@
 import re
 
+from logger import get_logger
+
+logger = get_logger(__name__)
+
 def normalize(s):
     return re.sub(r'[^a-z0-9]', '', s.lower())
 
@@ -26,4 +30,4 @@ if __name__ == "__main__":
     assert safe_filename('AC/DC: Back in Black?') == "ACDC Back in Black"
     assert safe_filename("100% Hits") == "100 Hits"
     assert safe_filename("...") == "unnamed"
-    print("stringEdit ok")
+    logger.info("stringEdit ok")

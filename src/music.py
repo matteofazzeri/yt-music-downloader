@@ -7,6 +7,7 @@ import yt_dlp
 import musicbrainzngs
 from ytmusicapi import YTMusic
 
+from logger import get_logger
 from stringEdit import *
 from tagging import fetch_cover, has_core_tags, write_tags
 
@@ -17,6 +18,8 @@ except Exception:
     FFMPEG_LOCATION = None
 
 ytmusic = YTMusic()
+
+logger = get_logger(__name__)
 
 MIN_DURATION = 60000
 SKIP_KEYWORDS = {"interlude", "skit", "intro", "outro", "remix", "album", "remastered"}
@@ -48,7 +51,7 @@ def _release_group_songs(rg):
         rs = musicbrainzngs.get_release_by_id(id=release_id, includes=["recordings"])
         release = rs["release"]
 
-        print(f"fetching {rg['title']}'s songs..")
+        logger.info(f"Fetching release group tracks for: {rg['title']}")
 
         album = rg["title"]
         year = (rg.get("first-release-date") or release.get("date") or "")[:4]
@@ -93,7 +96,7 @@ def _release_group_songs(rg):
         return songs
 
     except Exception as e:
-        print(f"Error with {rg['title']}: {e}")
+        logger.error(f"Error fetching tracks for {rg['title']}: {e}")
         return []
 
 
@@ -105,7 +108,7 @@ def _artist_release_groups(music_video_title):
     artist_name = None
     result = musicbrainzngs.search_artists(artist=music_video_title)
     for artist in result.get("artist-list", []):
-        print(f"{artist['id']}: {artist['name']}")
+        logger.debug(f"MusicBrainz artist match: {artist['id']}: {artist['name']}")
         if artist["name"].lower() in music_video_title.lower():
             artist_name = artist["name"]
             artist_id = artist["id"]
@@ -119,7 +122,7 @@ def _artist_release_groups(music_video_title):
     rgs = []
 
     while True:
-        print(f"fetching release groups {offset}-{offset + limit}..")
+        logger.info(f"Fetching release groups {offset}-{offset + limit}")
         page_rgs = musicbrainzngs.browse_release_groups(artist=artist_id, limit=limit, offset=offset)
         batch = page_rgs.get("release-group-list", [])
         rgs += batch
@@ -177,12 +180,13 @@ def Discography(music_video_title):
             song["total_discs"] = 1
         albums.append(("Singles", singles))
 
-    print(f"Number of albums: {len(albums)}, singles: {len(singles)}")
+    logger.info(f"Found {len(albums)} albums and {len(singles)} singles for {artist_name}")
 
     return albums, artist_name
 
 
 def preview_artist(artist_name):
+    start_time = time.time()
     rgs, matched_name = _artist_release_groups(artist_name)
 
     releases = []
@@ -210,6 +214,9 @@ def preview_artist(artist_name):
             ],
         })
 
+    elapsed = time.time() - start_time
+    logger.info(f"Preview completed for {matched_name} in {elapsed:.1f}s ({len(releases)} releases)")
+
     return {"artist": matched_name, "releases": releases}
 
 
@@ -226,7 +233,7 @@ def search_song(artist, track):
         if r.get("resultType") not in ("song", "video"):
             continue
         if is_match(r, track):
-            print(f"YT link with title {r.get('title', '')} has been found")
+            logger.info(f"YT match found: {r.get('title', '')}")
             return r.get("videoId")
 
     return None
@@ -253,9 +260,9 @@ def download_audio(song, output_dir):
     if os.path.exists(mp3_path):
         if not has_core_tags(mp3_path):
             write_tags(mp3_path, song, fetch_cover(song.get("cover_url")))
-            print(f"Tagged existing: {track}")
+            logger.info(f"Tagged existing: {track}")
         else:
-            print(f"Skipped (exists): {track}")
+            logger.debug(f"Skipped (exists): {track}")
         return
 
     ydl_opts = {
@@ -281,7 +288,7 @@ def download_audio(song, output_dir):
         raise FileNotFoundError(f"MP3 was not created: {mp3_path}")
 
     write_tags(mp3_path, song, fetch_cover(song.get("cover_url")))
-    print(f"Downloaded: {track}")
+    logger.info(f"Downloaded: {track}")
 
 
 def safe_download(song, output_dir):
@@ -292,16 +299,16 @@ def safe_download(song, output_dir):
             download_audio(song, output_dir)
             return
         except Exception as e:
-            print(f"Attempt {attempt}/3 failed for {track}: {e}")
+            logger.warning(f"Attempt {attempt}/3 failed for {track}: {e}")
             if attempt < 3:
                 time.sleep(attempt * 2)
 
-    print(f"Failed permanently: {track} : {song['url']}")
+    logger.error(f"Failed permanently: {track} : {song['url']}")
 
 
 def download_many(songs, output_dir="downloads"):
     if not songs:
-        print("Nothing to download.")
+        logger.info("Nothing to download.")
         return
 
     with ThreadPoolExecutor(max_workers=5) as executor:

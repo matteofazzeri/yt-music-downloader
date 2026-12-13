@@ -2,10 +2,13 @@ import argparse
 import os
 import sys
 
+from logger import get_logger, setup_logging
 from music import *
 from webscraping import get_video_title
 
 DEFAULT_URL = "https://www.youtube.com/watch?v=xFYQQPAOz7Y"
+
+logger = get_logger(__name__)
 
 
 def parse_args():
@@ -24,17 +27,17 @@ def build_songs(albums, artist, list_only=False):
 
     for album, tracks in albums:
         for song in tracks:
-            print(f"{album}: {song['title']}")
+            logger.info(f"{album}: {song['title']}")
 
             video_id = search_song(artist=artist, track=song["title"])
             video_url = get_url(video_id)
 
             if not video_url:
-                print(f"  no YouTube match, skipped: {artist} - {song['title']}")
+                logger.warning(f"  no YouTube match, skipped: {artist} - {song['title']}")
                 continue
 
             if list_only:
-                print(video_url)
+                logger.info(video_url)
                 continue
 
             entry = dict(song)
@@ -75,14 +78,14 @@ def download_selection(tracks, output_dir="downloads"):
         album = (track.get("album") or "").strip() or "Singles"
 
         if not title or not artist:
-            print(f"Skipped invalid selection: {track}")
+            logger.warning(f"Skipped invalid selection: {track}")
             continue
 
         video_id = search_song(artist=artist, track=title)
         video_url = get_url(video_id)
 
         if not video_url:
-            print(f"  no YouTube match, skipped: {artist} - {title}")
+            logger.warning(f"  no YouTube match, skipped: {artist} - {title}")
             continue
 
         songs.append({
@@ -97,6 +100,8 @@ def download_selection(tracks, output_dir="downloads"):
 
 
 def main():
+    setup_logging()
+
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 

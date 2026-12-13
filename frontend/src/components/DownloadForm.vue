@@ -209,7 +209,7 @@ onUnmounted(stopPolling)
         :disabled="busy || !target.trim()"
         class="w-full rounded-md bg-accent px-3 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {{ searching ? 'Searching…' : submitting ? 'Starting…' : 'Download' }}
+        {{ searching ? 'Searching…' : submitting ? 'Starting…' : (mode === 'artist' ? 'Search' : 'Download') }}
       </button>
     </form>
 
