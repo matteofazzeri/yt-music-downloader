@@ -1,0 +1,95 @@
+
+# LinkThatArtist - Planned Updates Roadmap
+
+Questo documento traccia le funzionalità discusse e pianificate per l'evoluzione dell'applicazione da semplice downloader a un vero e proprio player musicale locale (stile Spotify) con un backend intelligente.
+
+## 🏗️ Fase 1: Database Locale e Caching (Backend)
+
+Obiettivo: Ridurre le chiamate alle API esterne (MusicBrainz/YouTube), velocizzare l'app e tenere traccia dello stato della libreria.
+
+- [ ] **Setup SQLite**: Creare `src/database.py` e inizializzare `library.db`.
+- [ ] **Schema Tabelle**:
+  - `artists`: `id`, `name`, `last_checked`, `check_interval` (per il demone), `image_url`.
+  - `albums`: `id`, `artist_id`, `title`, `type`, `year`, `cover_url`.
+  - `tracks`: `id`, `album_id`, `title`, `duration`, `file_path` (se scaricato), `is_downloaded`.
+- [ ] **Caching Logic**: Modificare l'endpoint `/api/search` in `api.py`. Se l'artista è nel DB, restituire i dati da lì (istantaneo). Se non c'è, chiamare MusicBrainz, salvare nel DB e restituire.
+- [ ] **Integrazione File Locali**: Aggiornare `library.py` per salvare il percorso del file (`file_path`) nel DB una volta completato il download.
+
+## 🔄 Fase 2: Ricerca Selettiva e Download (Full-Stack)
+
+Obiettivo: Implementare il flusso "Search -> Preview -> Select -> Download".
+
+- [x] **Backend**: Aggiungere `POST /api/search` che restituisce album e tracce senza scaricare.
+- [x] **Backend**: Modificare `POST /api/download` per accettare `{ "mode": "selection", "tracks": [...] }`.
+- [x] **Frontend**: Creare `PreviewModal.vue` o una vista dedicata per mostrare gli album trovati con checkbox e tracce espandibili.
+- [x] **Frontend**: Permettere l'invio della lista di tracce selezionate al backend.
+
+## ⏱️ Fase 3: Demone di Aggiornamento (Backend)
+
+Obiettivo: Controllare in background se ci sono nuovi album degli artisti nel DB.
+
+- [ ] **Setup Scheduler**: Aggiungere `APScheduler` (o un task asincrono in FastAPI) per eseguire un job periodico.
+- [ ] **Logica di Backoff Esponenziale**:
+  - Se non ci sono novità, raddoppiare `check_interval` (1 giorno -> 2 -> 4 -> 8 -> 16 -> max 30 giorni).
+  - Se ci sono nuovi album, resettare a 1 giorno e aggiornare il DB.
+- [ ] **Notifiche (Opzionale)**: Valutare come notificare l'utente (es. un badge nella UI).
+
+## 🎵 Fase 4: Player e UX (Frontend)
+
+Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
+
+- [ ] **Titolo Dinamico**: Aggiornare `document.title` con "Titolo - Artista" quando cambia la traccia.
+- [ ] **Media Session API**: Integrare l'API in `Player.vue` per mostrare i controlli nativi di Windows/Linux e i metadati (artwork incluso).
+- [ ] **Controlli Volume**: Aggiungere slider volume e pulsante Mute nel player.
+- [ ] **Shuffle e Repeat**: Aggiungere la logica per riproduzione casuale e ripetizione (traccia/album).
+- [ ] **Scorciatoie da Tastiera**: Implementare `Space` (Play/Pausa), `ArrowRight` (Next), `ArrowLeft` (Prev).
+- [ ] **Coda Visiva**: Aggiungere una vista (es. sidebar destra) per vedere e riordinare i brani in coda.
+- [ ] **Indicatori UI**: Nella ricerca/viste album, mostrare un check verde per le tracce/album già scaricati.
+
+## ❤️ Fase 5: Funzionalità Extra
+
+- [ ] **Liked Songs**: Aggiungere una tabella `favorites` nel DB e un cuore accanto a ogni traccia per salvare i brani preferiti in una playlist "Liked Songs".
+- [ ] **Cover Art**: Implementare il recupero e il salvataggio delle immagini degli artisti e delle copertine degli album nel DB durante la ricerca. Se mancano (es. album non ancora scaricati), usare un gradiente colorato generato in base al nome dell'artista (già implementato parzialmente nel frontend).
+
+## 📁 Fase 6: Playlist Personalizzate (Full-Stack)
+
+Obiettivo: Permettere all'utente di creare raccolte musicali personalizzate (es. "Musica per lavorare", "Best of 2000s").
+
+- [ ] **Database (Backend)**:
+  - Aggiungere la tabella `playlists`: `id`, `name`, `created_at`, `cover_url` (opzionale).
+  - Aggiungere la tabella `playlist_tracks`: `playlist_id`, `track_id`, `position` (intero per mantenere l'ordine).
+- [ ] **API (Backend)**:
+  - `GET /api/playlists`: Restituisce la lista di tutte le playlist.
+  - `POST /api/playlists`: Crea una nuova playlist.
+  - `GET /api/playlists/{id}`: Restituisce i dettagli e le tracce di una playlist.
+  - `POST /api/playlists/{id}/tracks`: Aggiunge una traccia alla playlist (calcolando la posizione finale).
+  - `DELETE /api/playlists/{id}/tracks/{track_id}`: Rimuove una traccia.
+  - `PUT /api/playlists/{id}/reorder`: (Opzionale) Accetta un array di ID per riordinare le tracce.
+- [ ] **UI (Frontend)**:
+  - **Sidebar**: Aggiungere una sezione "Playlists" che elenca le playlist dell'utente.
+  - **Aggiunta rapida**: Aggiungere un'icona (es. `+` o tre puntini) accanto a ogni canzone (in Library, SearchView, AlbumView) che apre un menu a tendina per "Aggiungi a playlist".
+  - **Vista Playlist**: Un componente simile ad `AlbumView` ma per le tracce della playlist, con l'opzione per rimuovere le canzoni.
+  - **Creazione**: Un pulsante "Create Playlist" nella sidebar o una modale in stile Spotify.
+
+## 🏠 Fase 7: Home Page Dinamica e Statistiche d'Ascolto (Full-Stack)
+
+Obiettivo: Trasformare la Home da una lista piatta a una dashboard personalizzata che mostra la cronologia e i gusti dell'utente.
+
+- [ ] **Database (Backend) - Tracciamento**:
+  - Aggiungere la tabella `play_history`: `id`, `track_id`, `played_at` (timestamp) per tracciare ogni ascolto.
+  - Nella tabella `tracks`, aggiungere i campi `play_count` (intero) e `last_played` (timestamp) per ottimizzare le query.
+- [ ] **API (Backend)**:
+  - `POST /api/history`: Endpoint chiamato dal frontend quando una canzone parte (dopo 10-15 secondi di ascolto) per registrare l'evento.
+  - `GET /api/home`: Endpoint unico che restituisce un JSON con tutte le sezioni della Home (recenti, top 50, ultimi aggiunti, top artisti).
+- [ ] **Frontend (HomeView.vue)**:
+  - **Carosello Orizzontale**: Sezione "Ascoltati di recente" con scroll orizzontale delle card degli album/tracce.
+  - **Playlist Automatiche**: Card per "I tuoi preferiti" (Top 50) e "On Repeat" (più ascoltati della settimana).
+  - **Griglia Artisti Top**: Una griglia di card degli artisti più ascoltati.
+  - **Saluto Dinamico**: Titolo che cambia in base all'ora del giorno (es. "Buongiorno", "Buonasera").
+- [ ] **Suggerimenti Base (Content-Based)**:
+  - Sezione "Più di [Artista]" nella Home per suggerire altri album dell'artista ascoltato di recente.
+  - Sezione "Aggiunti di recente" basata sulla data di download dei file.
+
+---
+
+*Nota per l'agente (OpenCode / Cline): Usa questo file per orientarti sulle prossime feature da implementare. Implementa una fase alla volta, testa e fai commit con messaggi descrittivi (es. `feat: implement sqlite caching layer`). Aggiorna questo file spuntando le voci completate `[x]`.*

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onUnmounted, ref } from 'vue'
+import PreviewModal from './PreviewModal.vue'
 
 const emit = defineEmits(['download-completed'])
 
@@ -21,11 +22,16 @@ const mode = ref('artist')
 const target = ref('')
 const job = ref(null)
 const error = ref('')
+const searching = ref(false)
 const submitting = ref(false)
+const preview = ref(null)
+const previewError = ref('')
+const selecting = ref(false)
 let timer = null
 
 const statusLabel = computed(() => STATUS_LABELS[job.value?.state] ?? 'Queued')
 const statusClass = computed(() => STATUS_CLASSES[job.value?.state] ?? STATUS_CLASSES.queued)
+const busy = computed(() => searching.value || submitting.value)
 
 function stopPolling() {
   if (!timer) return
@@ -57,31 +63,99 @@ async function poll() {
   }
 }
 
-async function submit() {
-  const value = target.value.trim()
-  if (!value || submitting.value) return
+function detailMessage(data, status) {
+  if (typeof data?.detail === 'string') return data.detail
+  if (Array.isArray(data?.detail)) return data.detail.map((item) => item.msg).join(', ')
+  return `HTTP ${status}`
+}
 
+async function startDownload(payload) {
+  const response = await fetch('/api/download', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const data = await response.json()
+
+  if (!response.ok) throw new Error(detailMessage(data, response.status))
+
+  job.value = data.job
+  target.value = ''
+  stopPolling()
+  timer = setInterval(poll, 2000)
+}
+
+async function searchArtist(name) {
+  searching.value = true
   error.value = ''
-  submitting.value = true
 
   try {
-    const response = await fetch('/api/download', {
+    const response = await fetch('/api/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: mode.value, target: value }),
+      body: JSON.stringify({ target: name }),
     })
     const data = await response.json()
 
-    if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`)
+    if (!response.ok) throw new Error(detailMessage(data, response.status))
+    if (!data.releases?.length) {
+      error.value = `No releases found for ${data.artist || name}.`
+      return
+    }
 
-    job.value = data.job
-    target.value = ''
-    stopPolling()
-    timer = setInterval(poll, 2000)
+    preview.value = data
+    previewError.value = ''
+  } catch (err) {
+    error.value = err.message
+  } finally {
+    searching.value = false
+  }
+}
+
+async function submit() {
+  const value = target.value.trim()
+  if (!value || busy.value) return
+
+  if (mode.value === 'artist') {
+    await searchArtist(value)
+    return
+  }
+
+  submitting.value = true
+  error.value = ''
+
+  try {
+    await startDownload({ mode: 'url', target: value })
   } catch (err) {
     error.value = err.message
   } finally {
     submitting.value = false
+  }
+}
+
+function setMode(value) {
+  mode.value = value
+  error.value = ''
+}
+
+function closePreview() {
+  preview.value = null
+  previewError.value = ''
+}
+
+async function downloadSelection(tracks) {
+  if (!tracks.length || selecting.value) return
+
+  selecting.value = true
+  previewError.value = ''
+
+  try {
+    await startDownload({ mode: 'selection', tracks })
+    closePreview()
+  } catch (err) {
+    previewError.value = err.message
+  } finally {
+    selecting.value = false
   }
 }
 
@@ -98,21 +172,23 @@ onUnmounted(stopPolling)
     <div class="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-black/30 p-1 text-xs">
       <button
         type="button"
+        :disabled="busy"
         :class="[
-          'rounded-md px-2 py-1.5 font-medium transition',
+          'rounded-md px-2 py-1.5 font-medium transition disabled:opacity-40',
           mode === 'artist' ? 'bg-white/10 text-white' : 'text-muted hover:text-white',
         ]"
-        @click="mode = 'artist'"
+        @click="setMode('artist')"
       >
         Artist
       </button>
       <button
         type="button"
+        :disabled="busy"
         :class="[
-          'rounded-md px-2 py-1.5 font-medium transition',
+          'rounded-md px-2 py-1.5 font-medium transition disabled:opacity-40',
           mode === 'url' ? 'bg-white/10 text-white' : 'text-muted hover:text-white',
         ]"
-        @click="mode = 'url'"
+        @click="setMode('url')"
       >
         YouTube URL
       </button>
@@ -122,19 +198,34 @@ onUnmounted(stopPolling)
       <input
         v-model="target"
         type="text"
+        :disabled="busy"
         :aria-label="mode === 'artist' ? 'Artist name' : 'YouTube URL'"
         :placeholder="mode === 'artist' ? 'Artist name' : 'https://www.youtube.com/watch?v=…'"
-        class="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm placeholder:text-muted focus:border-accent focus:outline-none"
+        class="w-full rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm placeholder:text-muted focus:border-accent focus:outline-none disabled:opacity-60"
       />
 
       <button
         type="submit"
-        :disabled="submitting || !target.trim()"
+        :disabled="busy || !target.trim()"
         class="w-full rounded-md bg-accent px-3 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {{ submitting ? 'Starting…' : 'Download' }}
+        {{ searching ? 'Searching…' : submitting ? 'Starting…' : 'Download' }}
       </button>
     </form>
+
+    <div
+      v-if="searching"
+      role="status"
+      class="mt-3 flex items-start gap-3 rounded-md border border-white/10 bg-black/30 px-3 py-3 text-xs"
+    >
+      <span
+        class="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-white/20 border-t-accent"
+        aria-hidden="true"
+      />
+      <span class="text-muted">
+        Searching MusicBrainz… This can take a few minutes.
+      </span>
+    </div>
 
     <p v-if="error" class="mt-2 text-xs text-red-300">{{ error }}</p>
 
@@ -146,5 +237,14 @@ onUnmounted(stopPolling)
         </span>
       </div>
     </div>
+
+    <PreviewModal
+      v-if="preview"
+      :preview="preview"
+      :busy="selecting"
+      :error="previewError"
+      @close="closePreview"
+      @download="downloadSelection"
+    />
   </section>
 </template>

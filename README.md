@@ -33,7 +33,7 @@ The backend scans the library, streams tracks with HTTP Range support, serves em
 
 ## Frontend
 
-Vue 3 + Vite + Tailwind CSS v4 with a Spotify-style dark theme. `App.vue` fetches the library once and groups it by artist and album. The sidebar switches between Home (all tracks), Artists (artist cards, then album cards), and an album view; the top search bar filters artists, albums, and songs into a dedicated results view. The bottom player has previous/play/next controls and plays through the current queue, advancing automatically.
+Vue 3 + Vite + Tailwind CSS v4 with a Spotify-style dark theme. `App.vue` fetches the library once and groups it by artist and album. The sidebar switches between Home (all tracks), Artists (artist cards, then album cards), and an album view; the top search bar filters artists, albums, and songs into a dedicated results view. The Add music panel previews an artist's releases and lets you download whole albums or individual tracks. The bottom player has previous/play/next controls and plays through the current queue, advancing automatically.
 
 `npm run build` writes the production bundle to `frontend/dist`; `npm run preview` serves it on port 4173.
 
