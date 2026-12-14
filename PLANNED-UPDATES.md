@@ -74,7 +74,7 @@ Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
 - [x] **Shuffle e Repeat**: Aggiungere la logica per riproduzione casuale e ripetizione (traccia/album).
 - [x] **Scorciatoie da Tastiera**: Implementare `Space` (Play/Pausa), `ArrowRight` (Next), `ArrowLeft` (Prev).
 - [x] **Brano in Riproduzione**: Evidenziare la traccia attiva in Home, Album, Ricerca, Artisti e Preview.
-- [ ] **Coda Visiva**: Aggiungere una vista (es. sidebar destra) per vedere e riordinare i brani in coda.
+- [x] **Coda Visiva**: Pannello laterale con la coda, salto diretto, rimozione dei brani non in riproduzione e riordino con frecce ↑/↓.
 - [x] **Indicatori UI**: Nella ricerca/viste album, mostrare un check verde per le tracce/album già scaricati.
 
 ## ❤️ Fase 5: Funzionalità Extra

@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import AlbumView from './components/AlbumView.vue'
 import ArtistsView from './components/ArtistsView.vue'
 import DownloadForm from './components/DownloadForm.vue'
 import Library from './components/Library.vue'
 import Player from './components/Player.vue'
+import QueuePanel from './components/QueuePanel.vue'
 import SearchView from './components/SearchView.vue'
 import { nextIndex, previousIndex, shuffleWithFirst } from './queue.js'
 
@@ -21,6 +22,7 @@ const viewBeforeSearch = ref('home')
 
 const playQueue = ref([])
 const currentIndex = ref(-1)
+const queueOpen = ref(false)
 const shuffle = ref(false)
 const repeat = ref('off')
 const player = ref(null)
@@ -206,6 +208,38 @@ function cycleRepeat() {
   repeat.value = REPEAT_MODES[(index + 1) % REPEAT_MODES.length]
 }
 
+function toggleQueue() {
+  if (queueOpen.value) closeQueue()
+  else queueOpen.value = true
+}
+
+function closeQueue() {
+  queueOpen.value = false
+  nextTick(() => player.value?.focusQueueToggle())
+}
+
+function selectQueueTrack(index) {
+  if (index >= 0 && index < playQueue.value.length) currentIndex.value = index
+}
+
+function removeQueueTrack(index) {
+  if (index === currentIndex.value) return
+  if (index < 0 || index >= playQueue.value.length) return
+
+  playQueue.value.splice(index, 1)
+  if (index < currentIndex.value) currentIndex.value -= 1
+}
+
+function moveQueueTrack(index, offset) {
+  const queue = playQueue.value
+  const target = index + offset
+  if (index < 0 || index >= queue.length || target < 0 || target >= queue.length) return
+
+  ;[queue[index], queue[target]] = [queue[target], queue[index]]
+  if (currentIndex.value === index) currentIndex.value = target
+  else if (currentIndex.value === target) currentIndex.value = index
+}
+
 function previous() {
   currentIndex.value = previousIndex(
     currentIndex.value,
@@ -361,12 +395,24 @@ onMounted(loadLibrary)
       :has-next="hasNext"
       :shuffle="shuffle"
       :repeat="repeat"
+      :queue-open="queueOpen"
       class="shrink-0"
       @previous="previous"
       @next="next"
       @ended="onTrackEnded"
       @toggle-shuffle="toggleShuffle"
       @cycle-repeat="cycleRepeat"
+      @toggle-queue="toggleQueue"
+    />
+
+    <QueuePanel
+      v-if="queueOpen"
+      :tracks="playQueue"
+      :current-index="currentIndex"
+      @close="closeQueue"
+      @select="selectQueueTrack"
+      @remove="removeQueueTrack"
+      @move="moveQueueTrack"
     />
   </div>
 </template>

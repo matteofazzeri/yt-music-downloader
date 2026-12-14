@@ -8,9 +8,17 @@ const props = defineProps({
   hasNext: { type: Boolean, default: false },
   shuffle: { type: Boolean, default: false },
   repeat: { type: String, default: 'off' },
+  queueOpen: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['previous', 'next', 'ended', 'toggle-shuffle', 'cycle-repeat'])
+const emit = defineEmits([
+  'previous',
+  'next',
+  'ended',
+  'toggle-shuffle',
+  'cycle-repeat',
+  'toggle-queue',
+])
 
 const VOLUME_KEY = 'lta.volume'
 const MUTED_KEY = 'lta.muted'
@@ -28,6 +36,7 @@ const VOLUME_OFF_PATH =
   'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z'
 
 const audio = ref(null)
+const queueButton = ref(null)
 const playing = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
@@ -152,6 +161,8 @@ function onKeydown(event) {
   }
 
   if (event.code === 'Space') {
+    // Inside the queue panel, let Space activate the focused control natively.
+    if (target instanceof HTMLElement && target.closest('#queue-panel')) return
     if (!props.track || event.repeat) return
     event.preventDefault()
     togglePlay()
@@ -213,7 +224,11 @@ onUnmounted(() => {
   }
 })
 
-defineExpose({ replay })
+function focusQueueToggle() {
+  queueButton.value?.focus()
+}
+
+defineExpose({ replay, focusQueueToggle })
 </script>
 
 <template>
@@ -292,6 +307,24 @@ defineExpose({ replay })
           >
             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
               <path :d="repeat === 'one' ? REPEAT_ONE_PATH : REPEAT_ALL_PATH" />
+            </svg>
+          </button>
+
+          <button
+            ref="queueButton"
+            type="button"
+            aria-label="Queue"
+            aria-controls="queue-panel"
+            :aria-expanded="queueOpen"
+            title="Queue"
+            class="transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            :class="queueOpen ? 'text-accent' : 'text-muted'"
+            @click="emit('toggle-queue')"
+          >
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+              <path
+                d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"
+              />
             </svg>
           </button>
         </div>
