@@ -292,7 +292,11 @@ onMounted(loadLibrary)
           </div>
         </div>
 
-        <DownloadForm :library-tracks="tracks" @download-completed="loadLibrary" />
+        <DownloadForm
+          :library-tracks="tracks"
+          :current-track="currentTrack"
+          @download-completed="loadLibrary"
+        />
       </aside>
 
       <main class="min-w-0 flex-1 overflow-y-auto">
@@ -310,11 +314,17 @@ onMounted(loadLibrary)
           <p v-if="error" class="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ error }}</p>
           <p v-else-if="loading" class="text-sm text-muted">Loading…</p>
           <template v-else>
-            <Library v-if="currentView === 'home'" :tracks="tracks" @select-track="playTrack" />
+            <Library
+              v-if="currentView === 'home'"
+              :tracks="tracks"
+              :current-track="currentTrack"
+              @select-track="playTrack"
+            />
             <ArtistsView
               v-else-if="currentView === 'artists'"
               :artists="artists"
               :artist="selectedArtist"
+              :current-track="currentTrack"
               @back="showArtists"
               @select-artist="selectArtist"
               @select-album="selectAlbum"
@@ -325,6 +335,7 @@ onMounted(loadLibrary)
               v-else-if="currentView === 'search'"
               :query="searchQuery"
               :results="searchResults"
+              :current-track="currentTrack"
               @select-artist="selectArtist"
               @select-album="openSearchAlbum"
               @select-track="playSearchTrack"
@@ -334,6 +345,7 @@ onMounted(loadLibrary)
               :artist="selectedArtist"
               :album="selectedAlbum"
               :tracks="albumTracks"
+              :current-track="currentTrack"
               @back="backToAlbums"
               @select-track="playAlbumTrack"
             />

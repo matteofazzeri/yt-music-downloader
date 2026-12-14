@@ -73,6 +73,7 @@ Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
 - [x] **Controlli Volume**: Aggiungere slider volume e pulsante Mute nel player.
 - [x] **Shuffle e Repeat**: Aggiungere la logica per riproduzione casuale e ripetizione (traccia/album).
 - [x] **Scorciatoie da Tastiera**: Implementare `Space` (Play/Pausa), `ArrowRight` (Next), `ArrowLeft` (Prev).
+- [x] **Brano in Riproduzione**: Evidenziare la traccia attiva in Home, Album, Ricerca, Artisti e Preview.
 - [ ] **Coda Visiva**: Aggiungere una vista (es. sidebar destra) per vedere e riordinare i brani in coda.
 - [x] **Indicatori UI**: Nella ricerca/viste album, mostrare un check verde per le tracce/album già scaricati.
 

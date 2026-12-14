@@ -1,11 +1,16 @@
 <script setup>
 import { formatTime } from '../format.js'
 
-defineProps({
+const props = defineProps({
   tracks: { type: Array, default: () => [] },
+  currentTrack: { type: Object, default: null },
 })
 
 const emit = defineEmits(['select-track'])
+
+function isCurrent(track) {
+  return track.id === props.currentTrack?.id
+}
 </script>
 
 <template>
@@ -29,9 +34,20 @@ const emit = defineEmits(['select-track'])
         <button
           type="button"
           class="flex w-full items-center gap-4 rounded-md px-3 py-2 text-left text-sm transition hover:bg-white/10"
+          :class="isCurrent(track) ? 'bg-white/5' : ''"
+          :aria-current="isCurrent(track) ? 'true' : undefined"
           @click="emit('select-track', track)"
         >
-          <span class="w-6 shrink-0 text-right text-xs tabular-nums text-muted">{{ index + 1 }}</span>
+          <span
+            v-if="isCurrent(track)"
+            class="w-6 shrink-0 text-right text-xs text-accent"
+            title="Now playing"
+            aria-hidden="true"
+          >♪</span>
+          <span
+            v-else
+            class="w-6 shrink-0 text-right text-xs tabular-nums text-muted"
+          >{{ index + 1 }}</span>
           <span class="min-w-0 flex-1">
             <span class="block truncate font-medium">
               {{ track.title }}

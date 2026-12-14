@@ -4,9 +4,26 @@ import { computed } from 'vue'
 const props = defineProps({
   artists: { type: Object, default: () => ({}) },
   artist: { type: String, default: null },
+  currentTrack: { type: Object, default: null },
 })
 
 const emit = defineEmits(['back', 'select-artist', 'select-album', 'play-artist', 'play-album'])
+
+function normalize(value) {
+  return (value || '').trim().toLowerCase()
+}
+
+function isCurrentArtist(name) {
+  return !!props.currentTrack && normalize(props.currentTrack.artist) === normalize(name)
+}
+
+function isCurrentAlbum(card) {
+  return (
+    !!props.currentTrack &&
+    normalize(props.currentTrack.artist) === normalize(props.artist) &&
+    normalize(props.currentTrack.album) === normalize(card.name)
+  )
+}
 
 const GRADIENTS = [
   'from-emerald-700 to-zinc-900',
@@ -70,6 +87,7 @@ const albumCards = computed(() =>
         v-for="name in artistNames"
         :key="name"
         class="group relative rounded-xl bg-panel p-4 transition hover:bg-white/10"
+        :class="isCurrentArtist(name) ? 'ring-1 ring-accent/60' : ''"
       >
         <button
           type="button"
@@ -92,7 +110,16 @@ const albumCards = computed(() =>
           </button>
         </div>
 
-        <h3 class="truncate font-semibold">{{ name }}</h3>
+        <div class="flex items-center gap-2">
+          <h3 class="min-w-0 truncate font-semibold">{{ name }}</h3>
+          <span
+            v-if="isCurrentArtist(name)"
+            class="shrink-0 text-xs text-accent"
+            title="Now playing"
+            role="img"
+            aria-label="Now playing"
+          >♪</span>
+        </div>
         <p class="truncate text-sm text-muted">{{ artistSummary(name) }}</p>
       </article>
     </div>
@@ -124,6 +151,7 @@ const albumCards = computed(() =>
         v-for="card in albumCards"
         :key="card.name"
         class="group relative rounded-xl bg-panel p-4 transition hover:bg-white/10"
+        :class="isCurrentAlbum(card) ? 'ring-1 ring-accent/60' : ''"
       >
         <button
           type="button"
@@ -152,7 +180,16 @@ const albumCards = computed(() =>
           </button>
         </div>
 
-        <h3 class="truncate font-semibold">{{ card.name }}</h3>
+        <div class="flex items-center gap-2">
+          <h3 class="min-w-0 truncate font-semibold">{{ card.name }}</h3>
+          <span
+            v-if="isCurrentAlbum(card)"
+            class="shrink-0 text-xs text-accent"
+            title="Now playing"
+            role="img"
+            aria-label="Now playing"
+          >♪</span>
+        </div>
         <p class="truncate text-sm text-muted">{{ card.count }} tracks</p>
       </article>
     </div>

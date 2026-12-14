@@ -4,6 +4,7 @@ import PreviewModal from './PreviewModal.vue'
 
 defineProps({
   libraryTracks: { type: Array, default: () => [] },
+  currentTrack: { type: Object, default: null },
 })
 
 const emit = defineEmits(['download-completed'])
@@ -246,6 +247,7 @@ onUnmounted(stopPolling)
       v-if="preview"
       :preview="preview"
       :library-tracks="libraryTracks"
+      :current-track="currentTrack"
       :busy="selecting"
       :error="previewError"
       @close="closePreview"

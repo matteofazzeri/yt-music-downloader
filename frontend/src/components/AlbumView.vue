@@ -6,9 +6,14 @@ const props = defineProps({
   artist: { type: String, default: '' },
   album: { type: String, default: '' },
   tracks: { type: Array, default: () => [] },
+  currentTrack: { type: Object, default: null },
 })
 
 const emit = defineEmits(['back', 'select-track'])
+
+function isCurrent(track) {
+  return track.id === props.currentTrack?.id
+}
 
 const cover = computed(() => props.tracks.find((track) => track.cover)?.cover ?? null)
 const year = computed(() => props.tracks.find((track) => track.year)?.year ?? null)
@@ -61,11 +66,20 @@ function formatTotal(seconds) {
         <button
           type="button"
           class="group flex w-full items-center gap-4 rounded-md px-3 py-2 text-left text-sm transition hover:bg-white/10"
+          :class="isCurrent(track) ? 'bg-white/5' : ''"
+          :aria-current="isCurrent(track) ? 'true' : undefined"
           @click="emit('select-track', track)"
         >
-          <span class="w-6 shrink-0 text-right text-xs tabular-nums text-muted group-hover:hidden">
-            {{ track.track || index + 1 }}
-          </span>
+          <span
+            v-if="isCurrent(track)"
+            class="w-6 shrink-0 text-right text-xs text-accent group-hover:hidden"
+            title="Now playing"
+            aria-hidden="true"
+          >♪</span>
+          <span
+            v-else
+            class="w-6 shrink-0 text-right text-xs tabular-nums text-muted group-hover:hidden"
+          >{{ track.track || index + 1 }}</span>
           <span class="hidden w-6 shrink-0 text-accent group-hover:inline" aria-hidden="true">▶</span>
           <span class="min-w-0 flex-1">
             <span class="block truncate font-medium">

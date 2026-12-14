@@ -7,6 +7,7 @@ const props = defineProps({
   busy: { type: Boolean, default: false },
   error: { type: String, default: '' },
   libraryTracks: { type: Array, default: () => [] },
+  currentTrack: { type: Object, default: null },
 })
 
 const emit = defineEmits(['close', 'download'])
@@ -51,6 +52,18 @@ function normalize(value) {
 function isDownloaded(track) {
   if (track.is_downloaded) return true
   return libraryKeys.value.has(`${normalize(props.preview.artist)}|${normalize(track.title)}`)
+}
+
+function isPlaying(release, track) {
+  const current = props.currentTrack
+  if (!current) return false
+
+  const album = normalize(current.album)
+  return (
+    normalize(current.artist) === normalize(props.preview.artist) &&
+    normalize(current.title) === normalize(track.title) &&
+    (album === normalize(release.title) || album === 'singles')
+  )
 }
 
 function selectableTracks(release) {
@@ -237,11 +250,12 @@ onUnmounted(() => {
                 <li v-for="(track, index) in release.tracks" :key="`${release.id}-${index}`">
                   <label
                     class="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm transition"
-                    :class="
+                    :class="[
+                      isPlaying(release, track) ? 'bg-white/5' : '',
                       isDownloaded(track)
                         ? 'cursor-default text-muted'
-                        : 'cursor-pointer hover:bg-white/5'
-                    "
+                        : 'cursor-pointer hover:bg-white/5',
+                    ]"
                   >
                     <input
                       type="checkbox"
@@ -250,7 +264,16 @@ onUnmounted(() => {
                       :disabled="isDownloaded(track)"
                       @change="toggleTrack(release, index)"
                     />
-                    <span class="min-w-0 flex-1 truncate">{{ track.title }}</span>
+                    <span class="min-w-0 flex-1 truncate">
+                      <span
+                        v-if="isPlaying(release, track)"
+                        class="mr-1 text-accent"
+                        title="Now playing"
+                        role="img"
+                        aria-label="Now playing"
+                      >♪</span>
+                      {{ track.title }}
+                    </span>
                     <span
                       v-if="isDownloaded(track)"
                       class="shrink-0 text-xs font-semibold text-accent"

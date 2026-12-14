@@ -8,9 +8,14 @@ const props = defineProps({
     type: Object,
     default: () => ({ artists: [], albums: [], tracks: [] }),
   },
+  currentTrack: { type: Object, default: null },
 })
 
 const emit = defineEmits(['select-artist', 'select-album', 'select-track'])
+
+function isCurrent(track) {
+  return track.id === props.currentTrack?.id
+}
 
 const total = computed(
   () => props.results.artists.length + props.results.albums.length + props.results.tracks.length,
@@ -90,10 +95,20 @@ const total = computed(
             <button
               type="button"
               class="flex w-full items-center gap-4 rounded-md px-3 py-2 text-left text-sm transition hover:bg-white/10"
+              :class="isCurrent(track) ? 'bg-white/5' : ''"
+              :aria-current="isCurrent(track) ? 'true' : undefined"
               @click="emit('select-track', track)"
             >
               <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">{{ track.title }}</span>
+                <span class="block truncate font-medium">
+                  <span
+                    v-if="isCurrent(track)"
+                    class="mr-1 text-accent"
+                    title="Now playing"
+                    aria-hidden="true"
+                  >♪</span>
+                  {{ track.title }}
+                </span>
                 <span class="block truncate text-xs text-muted">{{ track.artist }} · {{ track.album }}</span>
               </span>
               <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">
