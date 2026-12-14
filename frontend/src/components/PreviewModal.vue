@@ -6,6 +6,7 @@ const props = defineProps({
   preview: { type: Object, required: true },
   busy: { type: Boolean, default: false },
   error: { type: String, default: '' },
+  libraryTracks: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['close', 'download'])
@@ -18,12 +19,19 @@ const releases = computed(() => props.preview.releases ?? [])
 const totalTracks = computed(() =>
   releases.value.reduce((sum, release) => sum + release.tracks.length, 0),
 )
+const libraryKeys = computed(() => {
+  const keys = new Set()
+  for (const track of props.libraryTracks) {
+    keys.add(`${normalize(track.artist)}|${normalize(track.title)}`)
+  }
+  return keys
+})
 const selectedTracks = computed(() => {
   const tracks = []
 
   for (const release of releases.value) {
     release.tracks.forEach((track, index) => {
-      if (!selected.value[trackKey(release, index)]) return
+      if (!selected.value[trackKey(release, index)] || isDownloaded(track)) return
 
       tracks.push({
         title: track.title,
@@ -36,36 +44,61 @@ const selectedTracks = computed(() => {
   return tracks
 })
 
+function normalize(value) {
+  return (value || '').trim().toLowerCase()
+}
+
+function isDownloaded(track) {
+  if (track.is_downloaded) return true
+  return libraryKeys.value.has(`${normalize(props.preview.artist)}|${normalize(track.title)}`)
+}
+
+function selectableTracks(release) {
+  return release.tracks.filter((track) => !isDownloaded(track))
+}
+
 function trackKey(release, index) {
   return `${release.id}:${index}`
 }
 
 function selectedCount(release) {
   return release.tracks.reduce(
-    (count, _, index) => count + (selected.value[trackKey(release, index)] ? 1 : 0),
+    (count, track, index) =>
+      count + (!isDownloaded(track) && selected.value[trackKey(release, index)] ? 1 : 0),
     0,
   )
 }
 
 function isReleaseSelected(release) {
-  return release.tracks.length > 0 && selectedCount(release) === release.tracks.length
+  const selectable = selectableTracks(release)
+  return selectable.length > 0 && selectedCount(release) === selectable.length
 }
 
 function isReleasePartial(release) {
   const count = selectedCount(release)
-  return count > 0 && count < release.tracks.length
+  return count > 0 && count < selectableTracks(release).length
+}
+
+function isReleaseDownloaded(release) {
+  return release.tracks.length > 0 && selectableTracks(release).length === 0
 }
 
 function toggleTrack(release, index) {
+  if (isDownloaded(release.tracks[index])) return
+
   const key = trackKey(release, index)
   selected.value = { ...selected.value, [key]: !selected.value[key] }
 }
 
 function toggleRelease(release) {
+  if (!selectableTracks(release).length) return
+
   const select = !isReleaseSelected(release)
   const next = { ...selected.value }
 
-  release.tracks.forEach((_, index) => {
+  release.tracks.forEach((track, index) => {
+    if (isDownloaded(track)) return
+
     const key = trackKey(release, index)
     if (select) next[key] = true
     else delete next[key]
@@ -155,7 +188,9 @@ onUnmounted(() => {
                   class="h-4 w-4 shrink-0 accent-accent"
                   :checked="isReleaseSelected(release)"
                   :indeterminate.prop="isReleasePartial(release)"
+                  :disabled="isReleaseDownloaded(release)"
                   :aria-label="`Select all tracks from ${release.title}`"
+                  :title="isReleaseDownloaded(release) ? 'All tracks already downloaded' : ''"
                   @change="toggleRelease(release)"
                 />
 
@@ -166,7 +201,17 @@ onUnmounted(() => {
                   @click="toggleExpanded(release)"
                 >
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-medium">{{ release.title }}</span>
+                    <span class="block truncate text-sm font-medium">
+                      {{ release.title }}
+                      <span
+                        v-if="isReleaseDownloaded(release)"
+                        class="text-accent"
+                        title="All tracks downloaded"
+                        aria-label="All tracks downloaded"
+                      >
+                        ✓
+                      </span>
+                    </span>
                     <span class="block truncate text-xs text-muted">
                       {{ release.type }}
                       <template v-if="release.year"> · {{ release.year }}</template>
@@ -191,15 +236,29 @@ onUnmounted(() => {
               <ul v-if="expanded[release.id]" class="border-t border-white/5 px-3 py-1">
                 <li v-for="(track, index) in release.tracks" :key="`${release.id}-${index}`">
                   <label
-                    class="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm transition hover:bg-white/5"
+                    class="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm transition"
+                    :class="
+                      isDownloaded(track)
+                        ? 'cursor-default text-muted'
+                        : 'cursor-pointer hover:bg-white/5'
+                    "
                   >
                     <input
                       type="checkbox"
                       class="h-4 w-4 shrink-0 accent-accent"
                       :checked="!!selected[trackKey(release, index)]"
+                      :disabled="isDownloaded(track)"
                       @change="toggleTrack(release, index)"
                     />
                     <span class="min-w-0 flex-1 truncate">{{ track.title }}</span>
+                    <span
+                      v-if="isDownloaded(track)"
+                      class="shrink-0 text-xs font-semibold text-accent"
+                      title="Already downloaded"
+                      aria-label="Already downloaded"
+                    >
+                      ✓
+                    </span>
                     <span class="text-xs tabular-nums text-muted">
                       {{ formatTime(track.duration) }}
                     </span>

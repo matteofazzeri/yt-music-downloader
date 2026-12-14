@@ -68,13 +68,13 @@ Obiettivo: Velocizzare la ricerca pre-caricando i dati in background durante i m
 
 Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
 
-- [ ] **Titolo Dinamico**: Aggiornare `document.title` con "Titolo - Artista" quando cambia la traccia.
-- [ ] **Media Session API**: Integrare l'API in `Player.vue` per mostrare i controlli nativi di Windows/Linux e i metadati (artwork incluso).
-- [ ] **Controlli Volume**: Aggiungere slider volume e pulsante Mute nel player.
-- [ ] **Shuffle e Repeat**: Aggiungere la logica per riproduzione casuale e ripetizione (traccia/album).
-- [ ] **Scorciatoie da Tastiera**: Implementare `Space` (Play/Pausa), `ArrowRight` (Next), `ArrowLeft` (Prev).
+- [x] **Titolo Dinamico**: Aggiornare `document.title` con "Titolo - Artista" quando cambia la traccia.
+- [x] **Media Session API**: Integrare l'API in `Player.vue` per mostrare i controlli nativi di Windows/Linux e i metadati (artwork incluso).
+- [x] **Controlli Volume**: Aggiungere slider volume e pulsante Mute nel player.
+- [x] **Shuffle e Repeat**: Aggiungere la logica per riproduzione casuale e ripetizione (traccia/album).
+- [x] **Scorciatoie da Tastiera**: Implementare `Space` (Play/Pausa), `ArrowRight` (Next), `ArrowLeft` (Prev).
 - [ ] **Coda Visiva**: Aggiungere una vista (es. sidebar destra) per vedere e riordinare i brani in coda.
-- [ ] **Indicatori UI**: Nella ricerca/viste album, mostrare un check verde per le tracce/album già scaricati.
+- [x] **Indicatori UI**: Nella ricerca/viste album, mostrare un check verde per le tracce/album già scaricati.
 
 ## ❤️ Fase 5: Funzionalità Extra
 

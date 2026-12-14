@@ -2,6 +2,10 @@
 import { computed, onUnmounted, ref } from 'vue'
 import PreviewModal from './PreviewModal.vue'
 
+defineProps({
+  libraryTracks: { type: Array, default: () => [] },
+})
+
 const emit = defineEmits(['download-completed'])
 
 const STATUS_LABELS = {
@@ -241,6 +245,7 @@ onUnmounted(stopPolling)
     <PreviewModal
       v-if="preview"
       :preview="preview"
+      :library-tracks="libraryTracks"
       :busy="selecting"
       :error="previewError"
       @close="closePreview"

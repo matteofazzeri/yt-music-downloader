@@ -68,7 +68,10 @@ function formatTotal(seconds) {
           </span>
           <span class="hidden w-6 shrink-0 text-accent group-hover:inline" aria-hidden="true">▶</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium">{{ track.title }}</span>
+            <span class="block truncate font-medium">
+              {{ track.title }}
+              <span class="text-accent" title="Downloaded" aria-label="Downloaded">✓</span>
+            </span>
             <span class="block truncate text-xs text-muted sm:hidden">{{ artist }}</span>
           </span>
           <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">

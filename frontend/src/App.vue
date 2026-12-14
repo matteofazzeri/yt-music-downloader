@@ -6,6 +6,7 @@ import DownloadForm from './components/DownloadForm.vue'
 import Library from './components/Library.vue'
 import Player from './components/Player.vue'
 import SearchView from './components/SearchView.vue'
+import { nextIndex, previousIndex, shuffleWithFirst } from './queue.js'
 
 const tracks = ref([])
 const loading = ref(true)
@@ -20,6 +21,11 @@ const viewBeforeSearch = ref('home')
 
 const playQueue = ref([])
 const currentIndex = ref(-1)
+const shuffle = ref(false)
+const repeat = ref('off')
+const player = ref(null)
+
+const REPEAT_MODES = ['off', 'all', 'one']
 
 const artists = computed(() => {
   const grouped = {}
@@ -70,9 +76,13 @@ const searchResults = computed(() => {
 })
 
 const currentTrack = computed(() => playQueue.value[currentIndex.value] ?? null)
-const hasPrevious = computed(() => currentIndex.value > 0)
+const hasPrevious = computed(
+  () =>
+    previousIndex(currentIndex.value, playQueue.value.length, repeat.value) !==
+    currentIndex.value,
+)
 const hasNext = computed(
-  () => currentIndex.value >= 0 && currentIndex.value < playQueue.value.length - 1,
+  () => nextIndex(currentIndex.value, playQueue.value.length, repeat.value) !== currentIndex.value,
 )
 
 async function loadLibrary() {
@@ -93,10 +103,11 @@ async function loadLibrary() {
 }
 
 function playAt(queue, track) {
-  const index = queue.findIndex((item) => item.id === track.id)
+  const list = shuffle.value ? shuffleWithFirst(queue, track.id) : [...queue]
+  const index = list.findIndex((item) => item.id === track.id)
   if (index === -1) return
 
-  playQueue.value = queue
+  playQueue.value = list
   currentIndex.value = index
 }
 
@@ -181,12 +192,46 @@ function backToAlbums() {
   selectedAlbum.value = null
 }
 
+function toggleShuffle() {
+  shuffle.value = !shuffle.value
+  if (!shuffle.value || playQueue.value.length < 2) return
+
+  const currentId = currentTrack.value?.id
+  playQueue.value = shuffleWithFirst(playQueue.value, currentId)
+  if (currentId) currentIndex.value = 0
+}
+
+function cycleRepeat() {
+  const index = REPEAT_MODES.indexOf(repeat.value)
+  repeat.value = REPEAT_MODES[(index + 1) % REPEAT_MODES.length]
+}
+
 function previous() {
-  if (hasPrevious.value) currentIndex.value -= 1
+  currentIndex.value = previousIndex(
+    currentIndex.value,
+    playQueue.value.length,
+    repeat.value,
+  )
 }
 
 function next() {
-  if (hasNext.value) currentIndex.value += 1
+  currentIndex.value = nextIndex(currentIndex.value, playQueue.value.length, repeat.value)
+}
+
+function onTrackEnded() {
+  if (currentIndex.value < 0) return
+
+  if (repeat.value === 'one') {
+    player.value?.replay()
+    return
+  }
+
+  const index = nextIndex(currentIndex.value, playQueue.value.length, repeat.value)
+  if (index !== currentIndex.value) {
+    currentIndex.value = index
+  } else if (repeat.value === 'all') {
+    player.value?.replay()
+  }
 }
 
 onMounted(loadLibrary)
@@ -247,7 +292,7 @@ onMounted(loadLibrary)
           </div>
         </div>
 
-        <DownloadForm @download-completed="loadLibrary" />
+        <DownloadForm :library-tracks="tracks" @download-completed="loadLibrary" />
       </aside>
 
       <main class="min-w-0 flex-1 overflow-y-auto">
@@ -298,12 +343,18 @@ onMounted(loadLibrary)
     </div>
 
     <Player
+      ref="player"
       :track="currentTrack"
       :has-previous="hasPrevious"
       :has-next="hasNext"
+      :shuffle="shuffle"
+      :repeat="repeat"
       class="shrink-0"
       @previous="previous"
       @next="next"
+      @ended="onTrackEnded"
+      @toggle-shuffle="toggleShuffle"
+      @cycle-repeat="cycleRepeat"
     />
   </div>
 </template>

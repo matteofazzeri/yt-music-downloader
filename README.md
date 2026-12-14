@@ -23,7 +23,7 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies `/api` to the 
 
 The backend scans the library, streams tracks with HTTP Range support, serves embedded covers, previews an artist's releases, and queues downloads by artist name, YouTube URL, or a selected list of tracks. Interactive docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-- `POST /api/search` with `{"target": "Adele"}` returns the artist's release groups with type, year, and tracks without downloading anything. MusicBrainz is throttled to about one request per second, so large catalogs take a while the first time; results are cached in `library.db` (gitignored) and repeat searches are instant. Delete `library.db` to refresh the cache.
+- `POST /api/search` with `{"target": "Adele"}` returns the artist's release groups with type, year, and tracks (each with `is_downloaded`) without downloading anything. MusicBrainz is throttled to about one request per second, so large catalogs take a while the first time; results are cached in `library.db` (gitignored) and repeat searches are instant. Delete `library.db` to refresh the cache.
 - `POST /api/download` with `{"mode": "selection", "tracks": [{"title": "...", "album": "...", "artist": "..."}]}` queues only those tracks.
 
 - `-o DIR` / `--downloads DIR` points at an existing library (default `downloads/` when running from source, `~/Music/LinkThatArtist` when packaged).
@@ -33,9 +33,9 @@ The backend scans the library, streams tracks with HTTP Range support, serves em
 
 ## Frontend
 
-Vue 3 + Vite + Tailwind CSS v4 with a Spotify-style dark theme. `App.vue` fetches the library once and groups it by artist and album. The sidebar switches between Home (all tracks), Artists (artist cards, then album cards), and an album view; the top search bar filters artists, albums, and songs into a dedicated results view. The Add music panel previews an artist's releases and lets you download whole albums or individual tracks. The bottom player has previous/play/next controls and plays through the current queue, advancing automatically.
+Vue 3 + Vite + Tailwind CSS v4 with a Spotify-style dark theme. `App.vue` fetches the library once and groups it by artist and album. The sidebar switches between Home (all tracks), Artists (artist cards, then album cards), and an album view; the top search bar filters artists, albums, and songs into a dedicated results view. The Add music panel previews an artist's releases and lets you download whole albums or individual tracks, marking tracks already in the library with a green check (selection disabled to avoid duplicate downloads). The bottom player has previous/play/next, shuffle, and repeat (off/all/one) controls, a volume slider and mute button saved in `localStorage`, keyboard shortcuts (`Space`, `ArrowLeft`, `ArrowRight`), dynamic page title, and OS media controls via the Media Session API. Library and album views mark local tracks with a green check.
 
-`npm run build` writes the production bundle to `frontend/dist`; `npm run preview` serves it on port 4173.
+`npm test` runs the queue-logic tests with Node's built-in test runner. `npm run build` writes the production bundle to `frontend/dist`; `npm run preview` serves it on port 4173.
 
 ## CLI
 

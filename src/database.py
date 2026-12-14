@@ -88,7 +88,7 @@ def get_cached_artist(artist_name):
 
         for album in albums:
             tracks = conn.execute(
-                """SELECT id, title, duration FROM tracks
+                """SELECT id, title, duration, is_downloaded FROM tracks
                    WHERE album_id = ? ORDER BY position, rowid""",
                 (album["id"],),
             ).fetchall()
@@ -106,6 +106,7 @@ def get_cached_artist(artist_name):
                         "id": track["id"],
                         "title": track["title"],
                         "duration": track["duration"],
+                        "is_downloaded": bool(track["is_downloaded"]),
                     }
                     for track in tracks
                 ],
@@ -239,8 +240,8 @@ if __name__ == "__main__":
                     "type": "Album",
                     "year": "2004",
                     "tracks": [
-                        {"id": "track-1", "title": "Accordion", "duration": 200},
-                        {"id": "track-2", "title": "Meat Grinder", "duration": 180},
+                        {"id": "track-1", "title": "Accordion", "duration": 200, "is_downloaded": False},
+                        {"id": "track-2", "title": "Meat Grinder", "duration": 180, "is_downloaded": False},
                     ],
                 },
                 {
@@ -249,7 +250,7 @@ if __name__ == "__main__":
                     "type": "Single",
                     "year": "2004",
                     "tracks": [
-                        {"id": "track-3", "title": "All Caps", "duration": 150},
+                        {"id": "track-3", "title": "All Caps", "duration": 150, "is_downloaded": False},
                     ],
                 },
             ],

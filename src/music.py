@@ -211,6 +211,7 @@ def preview_artist(artist_name):
                     "id": song["id"],
                     "title": song["title"],
                     "duration": round(song["length"] / 1000),
+                    "is_downloaded": False,
                 }
                 for song in songs
             ],
