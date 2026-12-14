@@ -19,13 +19,13 @@ Obiettivo: Implementare un sistema di log strutturato per monitorare le prestazi
 
 Obiettivo: Ridurre le chiamate alle API esterne (MusicBrainz/YouTube), velocizzare l'app e tenere traccia dello stato della libreria.
 
-- [ ] **Setup SQLite**: Creare `src/database.py` e inizializzare `library.db`.
-- [ ] **Schema Tabelle**:
+- [x] **Setup SQLite**: Creare `src/database.py` e inizializzare `library.db`.
+- [x] **Schema Tabelle**:
   - `artists`: `id`, `name`, `last_checked`, `check_interval` (per il demone), `image_url`.
   - `albums`: `id`, `artist_id`, `title`, `type`, `year`, `cover_url`.
   - `tracks`: `id`, `album_id`, `title`, `duration`, `file_path` (se scaricato), `is_downloaded`.
-- [ ] **Caching Logic**: Modificare l'endpoint `/api/search` in `api.py`. Se l'artista è nel DB, restituire i dati da lì (istantaneo). Se non c'è, chiamare MusicBrainz, salvare nel DB e restituire.
-- [ ] **Integrazione File Locali**: Aggiornare `library.py` per salvare il percorso del file (`file_path`) nel DB una volta completato il download.
+- [x] **Caching Logic**: Modificare l'endpoint `/api/search` in `api.py`. Se l'artista è nel DB, restituire i dati da lì (istantaneo). Se non c'è, chiamare MusicBrainz, salvare nel DB e restituire.
+- [x] **Integrazione File Locali**: Aggiornare `download_audio()` in `music.py` per salvare il percorso del file (`file_path`) nel DB una volta completato il download.
 
 ## 🔄 Fase 2: Ricerca Selettiva e Download (Full-Stack)
 

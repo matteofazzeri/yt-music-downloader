@@ -7,6 +7,7 @@ import yt_dlp
 import musicbrainzngs
 from ytmusicapi import YTMusic
 
+from database import mark_track_downloaded
 from logger import get_logger
 from stringEdit import *
 from tagging import fetch_cover, has_core_tags, write_tags
@@ -130,11 +131,11 @@ def _artist_release_groups(music_video_title):
             break
         offset += limit
 
-    return rgs, artist_name
+    return rgs, artist_name, artist_id
 
 
 def Discography(music_video_title):
-    rgs, artist_name = _artist_release_groups(music_video_title)
+    rgs, artist_name, _ = _artist_release_groups(music_video_title)
 
     albums = []
 
@@ -187,7 +188,7 @@ def Discography(music_video_title):
 
 def preview_artist(artist_name):
     start_time = time.time()
-    rgs, matched_name = _artist_release_groups(artist_name)
+    rgs, matched_name, artist_id = _artist_release_groups(artist_name)
 
     releases = []
 
@@ -207,6 +208,7 @@ def preview_artist(artist_name):
             "year": songs[0].get("year", ""),
             "tracks": [
                 {
+                    "id": song["id"],
                     "title": song["title"],
                     "duration": round(song["length"] / 1000),
                 }
@@ -217,7 +219,7 @@ def preview_artist(artist_name):
     elapsed = time.time() - start_time
     logger.info(f"Preview completed for {matched_name} in {elapsed:.1f}s ({len(releases)} releases)")
 
-    return {"artist": matched_name, "releases": releases}
+    return {"id": artist_id, "artist": matched_name, "releases": releases}
 
 
 def is_match(result, track):
@@ -263,6 +265,7 @@ def download_audio(song, output_dir):
             logger.info(f"Tagged existing: {track}")
         else:
             logger.debug(f"Skipped (exists): {track}")
+        mark_track_downloaded(artist, album, track, mp3_path)
         return
 
     ydl_opts = {
@@ -288,6 +291,7 @@ def download_audio(song, output_dir):
         raise FileNotFoundError(f"MP3 was not created: {mp3_path}")
 
     write_tags(mp3_path, song, fetch_cover(song.get("cover_url")))
+    mark_track_downloaded(artist, album, track, mp3_path)
     logger.info(f"Downloaded: {track}")
 
 

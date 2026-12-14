@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
+from database import get_cached_artist, init_db, save_artist_to_db
 from library import JobLog, _media_path, _read_cover, scan_library
 from logger import get_logger, setup_logging
 
@@ -51,6 +52,7 @@ CORS_ORIGINS = [
 @asynccontextmanager
 async def lifespan(app):
     DOWNLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+    init_db()
     yield
 
 
@@ -240,10 +242,18 @@ def search(payload: SearchRequest):
 
     from music import preview_artist
 
+    cached = get_cached_artist(target)
+    if cached:
+        logger.info("Returning cached data for %s", target)
+        return cached
+
     try:
-        return preview_artist(target)
+        data = preview_artist(target)
     except LookupError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+    save_artist_to_db(data)
+    return data
 
 
 @app.post("/api/download", status_code=202)

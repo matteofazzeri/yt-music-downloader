@@ -23,7 +23,7 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies `/api` to the 
 
 The backend scans the library, streams tracks with HTTP Range support, serves embedded covers, previews an artist's releases, and queues downloads by artist name, YouTube URL, or a selected list of tracks. Interactive docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-- `POST /api/search` with `{"target": "Adele"}` returns the artist's release groups with type, year, and tracks without downloading anything. MusicBrainz is throttled to about one request per second, so large catalogs take a while.
+- `POST /api/search` with `{"target": "Adele"}` returns the artist's release groups with type, year, and tracks without downloading anything. MusicBrainz is throttled to about one request per second, so large catalogs take a while the first time; results are cached in `library.db` (gitignored) and repeat searches are instant. Delete `library.db` to refresh the cache.
 - `POST /api/download` with `{"mode": "selection", "tracks": [{"title": "...", "album": "...", "artist": "..."}]}` queues only those tracks.
 
 - `-o DIR` / `--downloads DIR` points at an existing library (default `downloads/` when running from source, `~/Music/LinkThatArtist` when packaged).
