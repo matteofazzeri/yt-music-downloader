@@ -1,0 +1,279 @@
+---
+name: LinkThatArtist
+description: A dark, Spotify-style local music library that turns an artist into tagged MP3s and plays them back.
+colors:
+  spotify-green: "#1db954"
+  spotify-green-bright: "#1ed760"
+  ink: "#000000"
+  charcoal: "#121212"
+  panel: "#181818"
+  muted: "#b3b3b3"
+  white: "#ffffff"
+typography:
+  display:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontSize: "2.25rem"
+    fontWeight: 900
+    lineHeight: 1
+    letterSpacing: "-0.025em"
+  headline:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.025em"
+  title:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "0em"
+  body:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "0em"
+  label:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "0.3em"
+rounded:
+  md: "6px"
+  lg: "8px"
+  xl: "12px"
+  2xl: "16px"
+  full: "9999px"
+spacing:
+  xxs: "4px"
+  xs: "8px"
+  sm: "12px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.spotify-green}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "8px 12px"
+  button-primary-hover:
+    backgroundColor: "{colors.spotify-green-bright}"
+  button-ghost:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "8px 12px"
+  input-search:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.white}"
+    typography: "{typography.body}"
+    rounded: "{rounded.full}"
+    padding: "8px 16px"
+  input-field:
+    backgroundColor: "rgba(0, 0, 0, 0.3)"
+    textColor: "{colors.white}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "8px 12px"
+  nav-item-active:
+    backgroundColor: "rgba(255, 255, 255, 0.1)"
+    textColor: "{colors.white}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "8px 12px"
+  nav-item:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "8px 12px"
+  track-row:
+    backgroundColor: "transparent"
+    textColor: "{colors.white}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "8px 12px"
+  card:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.xl}"
+    padding: "16px"
+  chip:
+    backgroundColor: "rgba(255, 255, 255, 0.1)"
+    textColor: "{colors.muted}"
+    typography: "{typography.body}"
+    rounded: "{rounded.full}"
+    padding: "2px 8px"
+---
+
+# Design System: LinkThatArtist
+
+## Overview
+
+**Creative North Star: "The Record Shelf"**
+
+LinkThatArtist is a dim listening room with a record shelf down the side. The collection is always visible, browsable, and owned; warmth comes from album art and the act of collecting rather than from wood, paper, or texture. The shelf is an organizing metaphor, not a material one.
+
+The interface is a Spotify-style dark shell: an ink-black sidebar, a charcoal canvas, slightly lighter panels, white type, and one saturated green signal. Chrome stays quiet so covers and track names carry the room. Loud color, neon glow, glassmorphism, and literal skeuomorphism are explicitly rejected; depth is tonal, not atmospheric.
+
+Interaction is direct and physical in feel: click a row to play, hover artwork to reveal a green play button, open a release to select tracks. Surfaces are soft and generous where artwork and section headers live, and compact in dense track lists.
+
+**Key Characteristics:**
+
+- One green signal (#1db954) for playback, download, confirmation, and focus; no second accent.
+- A three-step tonal stack: ink sidebar (#000000), charcoal canvas (#121212), panel (#181818).
+- White primary type, muted gray (#b3b3b3) metadata, and uppercase tracked eyebrows.
+- Flat surfaces separated by 1px white/5–white/10 hairlines; shadows only for artwork, hover play, and the modal.
+- Artwork leads; chrome recedes.
+
+## Colors
+
+A near-black, low-chroma shell with one saturated green signal.
+
+### Primary
+
+- **Spotify Green** (#1db954): Playback, download, downloaded checkmarks, active shuffle/repeat, focus borders, range accents, and the primary submit button.
+- **Spotify Green Bright** (#1ed760): Hover state for green buttons and card play buttons only.
+
+### Neutral
+
+- **Ink Black** (#000000): Sidebar surface and the darkest inset wells.
+- **Charcoal** (#121212): App canvas behind the main content.
+- **Panel Charcoal** (#181818): Cards, search field, player bar, download panel, and modal surface.
+- **Muted Gray** (#b3b3b3): Secondary text, metadata, inactive navigation, eyebrows, and counts.
+- **White** (#ffffff): Primary text, active navigation, section headings, and the player play button.
+
+### Functional Status (not brand tokens)
+
+- **Error**: red-300 text on red-500/10 for inline errors and failed job chips.
+- **Running**: amber-300 text on amber-400/15 for in-progress jobs.
+- **Done / Downloaded**: accent green on accent/15.
+- **Queued**: muted gray on white/10.
+
+### Named Rules
+
+**The One Signal Rule.** Green means action or confirmed state: play, download, downloaded, active shuffle/repeat, focus. Never use it decoratively or for large surfaces.
+
+**The Tonal Stack Rule.** Build hierarchy by stepping #000000 → #121212 → #181818, not by adding color or shadow.
+
+## Typography
+
+**Display / Body / Label Fonts:** Inter, with Segoe UI and system-ui fallbacks. Inter is declared in the theme but no webfont is bundled, so the app renders with the OS fallback until Inter is installed locally. The character is neutral and compact: hierarchy comes from weight, size, and tracking, not from a second typeface.
+
+### Hierarchy
+
+- **Display** (900, 2.25rem/36px, line-height 1, tracking -0.025em): Album titles only.
+- **Headline** (700, 1.875rem/30px, line-height 1.2, tracking -0.025em): Page titles in Home, Artists, and Search.
+- **Title** (600, 1.125rem/18px): Section subheads and card titles; the preview modal title steps up to 24px bold.
+- **Body** (400–500, 0.875rem/14px): Track rows, inputs, buttons, and the player track title.
+- **Label** (600, 10–12px, uppercase, 0.2–0.3em tracking): Eyebrows such as "Your library", "Browse", "Preview", and "Jobs"; metadata and counts stay at 12px in normal case.
+- Tabular numerals for track numbers, durations, counts, and time readouts.
+
+### Named Rules
+
+**The Eyebrow Rule.** Uppercase, widely tracked labels introduce sections and panels; they never carry body copy.
+
+## Layout
+
+The app is a fixed frame: a full-height flex column where the 288px sidebar and 96px player stay put and only the main column scrolls. The main column has a sticky, blurred search header (px-6 py-4) above a p-6 content area. Content width is fluid; the player centers its contents at a maximum of 1600px. Track lists use a 4px vertical rhythm, cards use 16px gaps and 16px padding, and section headers use 24–32px bottom spacing.
+
+Breakpoints are Tailwind defaults: sm 640px, md 768px, lg 1024px. Artist and album grids run 2 columns by default, 4 at md, and 5 at lg. Library rows progressively reveal the artist at sm and the album at md; the volume cluster hides below sm. The sidebar is always visible and has no mobile drawer.
+
+Spacing scale: 4 / 8 / 12 / 16 / 24 / 32px.
+
+### Named Rules
+
+**The Fixed Frame Rule.** The sidebar and player never scroll away; only the shelf (main content) moves.
+
+## Elevation & Depth
+
+Flat with tonal layers. There are no ambient card shadows: depth comes from the surface stack and hairline borders (white/5, white/10). Shadows appear only where an element physically lifts: the hover play button on artwork, the album cover in the album header, and the preview modal. The sticky header and player use backdrop blur to separate themselves from scrolling content, and inset wells use black/20–black/30.
+
+**Shadow Vocabulary**
+
+- `shadow-lg` — hover play button over artwork.
+- `shadow-xl` — album cover in the album header.
+- `shadow-2xl` — preview modal.
+
+### Named Rules
+
+**The Lift-Only Rule.** Shadows are reserved for things that visually lift off the shelf: artwork, hover play buttons, and the modal. Everything else gets a hairline border.
+
+## Shapes
+
+Soft but restrained. Rows, buttons, inputs, nav items, and small wells use a 6px radius; panels, album art, and release rows use 8px; artist and album cards and the download panel use 12px; the preview modal uses 16px. Pills are full-round: the search field, count chips, status chips, and circular play buttons. Borders are 1px white/5 or white/10; there are no heavy strokes. Artwork is clipped to its container radius: artist placeholders are circular, album art is square with an 8px radius.
+
+### Named Rules
+
+**The Cover Leads Rule.** Artwork gets the largest, softest shape on screen; controls stay at 6–12px radii so covers remain the hero.
+
+## Components
+
+### App Shell & Sidebar
+
+A fixed black record shelf. The sidebar is 288px wide with the ink surface, a white/5 right border, 16px padding, and a 16px gap between sections. The brand mark is a 36px green circle with a black ♪ glyph beside an 18px bold, tight wordmark. Nav items are full-width, 6px-radius, 8px/12px padding, 14px medium; active items use white/10 on white text, inactive items use muted gray and move to white/5 on hover. The "Your artists" well flexes and scrolls inside a 12px-radius panel at 60% opacity.
+
+### Search Field
+
+A quiet pill that floats over the shelf. The header is sticky with an 80% canvas background, backdrop blur, and a white/5 bottom border. The input is full-width up to 576px, fully rounded, 1px white/10 border, panel background, 8px/16px padding, 14px text, and muted placeholder. Focus changes the border to Spotify Green with no ring or outline.
+
+### Track Row
+
+A dense, quiet shelf row. The row is a full-width button with 16px gap, 6px radius, 8px/12px padding, and 14px text; it is transparent by default and goes white/10 on hover. The leading index is 24px wide, 12px, right-aligned, tabular, and muted; the title is white and medium; artist and album are muted, truncated columns revealed at sm and md; the duration is 12px tabular muted on the right. A downloaded track carries a green ✓ after its title. Album rows swap the number for a green ▶ on hover. There are no dividers.
+
+### Artist & Album Cards
+
+Covers on a dark shelf, soft and roomy. The card is a 12px-radius panel with 16px padding in a 2/4/5-column grid with 16px gaps, moving to white/10 on hover. Artist art is a full circle with a hashed gradient placeholder (emerald, fuchsia, sky, amber, rose, or indigo into zinc-900) and a large ♪ at 20% white; album art is a square with an 8px radius, using the cover image when present. A 40px green play button sits bottom-right with black ▶, shadow-lg, and a 2px lift: hidden until hover or keyboard focus, then scaled to 105% with Spotify Green Bright on hover and a white/70 focus ring. Titles are 16px semibold and truncated; meta is 14px muted ("N albums · N tracks").
+
+### Section Header
+
+A gallery label. The eyebrow is 12px semibold, uppercase, 0.3em tracking, muted; the page title is 30px bold with tight tracking (album pages step up to 36px black); the count pill is full-round with a white/10 border, 12px/4px padding, and 12px muted text. The header wraps and aligns to the bottom edge with 24px (album: 32px) bottom spacing.
+
+### Player Bar
+
+The listening console. The footer is a 96px bar with a 95% panel background, backdrop blur, and a white/10 top border; its inner row is centered at up to 1600px with 16px padding and 24px gaps. The left quarter holds 56px cover art (6px radius, or an emerald-to-zinc gradient fallback), a 14px medium truncated title, and a 12px muted artist. The center transport uses muted icons: 16px shuffle/repeat (green when active, with `aria-pressed`), 18px previous/next, and a 40px white circular play/pause with black glyph that scales to 105% on hover and fades to 40% when disabled. The progress row is up to 576px wide with 11px tabular times and an accent-green range input. The right quarter holds a 20px mute icon and a 96px accent range, hidden below sm.
+
+### Download Panel
+
+A compact control dock inside the shelf. The panel is a 12px-radius, 1px white/10 border with 16px padding. The header pairs "Add music" at 14px semibold with a 10px uppercase 0.2em-tracked "Jobs" label. The mode switch is a two-column grid with 4px gap inside a 12px-radius black/30 well; the active segment is white/10 on white, inactive is muted and moves to white on hover, and both dim to 40% when disabled. The text input is 6px-radius, white/10 bordered, black/30 filled, 8px/12px padded, 14px, and focuses to Spotify Green. The submit button is full-width, 6px-radius, green with black 14px semibold text, brightens on hover, and dims to 50% when disabled. Job chips are full-round, 12px semibold, with queued/running/done/error colors from the status palette.
+
+### Preview Modal
+
+A record crate opened over the room. The overlay is fixed, black/75, backdrop-blurred, and centers a 4xl-wide panel capped at 90vh with a 16px radius, white/10 border, panel surface, and shadow-2xl. The header uses 20px padding, a white/10 bottom border, a "Preview" eyebrow, a 24px bold artist name, 14px muted release/track counts, and a 20px muted × that gains a white/10 hover. The body scrolls; release rows are 8px-radius with a white/5 border and black/20 fill, 16px accent checkboxes, and an expandable track list that highlights white/5 on hover. Downloaded tracks are muted with a green ✓ and disabled selection. The footer has a white/10 top border, a muted selected count, a ghost Cancel button, and a green "Download selected" primary button. Focus moves to the close button on open; Escape and backdrop click close.
+
+### Status & Feedback
+
+Functional color, used briefly. Errors are red-300 on red-500/10; running jobs are amber; done is green; queued is neutral. Empty states are plain 14px muted sentences ("No tracks yet. Add an artist from the sidebar."). Loading is "Loading…" in 14px muted. No illustrations and no skeleton shimmer.
+
+### Named Rules
+
+**The Hover Reveals Play Rule.** Play controls on cards appear on hover and keyboard focus, with a visible focus ring; they are never the only way to open the card.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** keep #1db954 for playback, download, confirmation, focus, and active toggles; use #1ed760 only for hover.
+- **Do** step surfaces through #000000 (sidebar), #121212 (canvas), and #181818 (panel), separated by white/5–white/10 hairlines.
+- **Do** use rounded-full for search, chips, and circular play controls; rounded-md for rows, buttons, and inputs; rounded-xl for cards.
+- **Do** set metadata in 12px muted gray and keep titles white at medium or semibold weight.
+- **Do** use uppercase eyebrows with 0.2–0.3em tracking to label sections.
+- **Do** reveal the green play FAB on hover and keyboard focus, with a visible focus ring.
+- **Do** use tabular numerals for track numbers, durations, counts, and times.
+- **Do** let album art carry color; placeholders may use the six named gradients, but chrome stays neutral.
+
+### Don't:
+
+- **Don't** introduce a second accent hue; red and amber are status-only.
+- **Don't** use green for large backgrounds, decorative fills, or non-action text.
+- **Don't** add ambient shadows to cards or panels; lift only artwork, hover play, and the modal.
+- **Don't** use glassmorphism beyond the existing backdrop blur on the sticky header, player, and modal backdrop.
+- **Don't** use neon glows, glossy gradients, or literal wood/paper textures.
+- **Don't** set body copy in uppercase tracked labels or introduce a second typeface.
+- **Don't** exceed rounded-2xl or use pill shapes for large cards.
+- **Don't** use Tailwind palette colors for brand chrome; red/amber status states and artwork placeholder gradients are the only exceptions.
