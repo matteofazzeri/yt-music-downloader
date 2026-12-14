@@ -110,7 +110,6 @@ components:
     rounded: "{rounded.full}"
     padding: "2px 8px"
 ---
-
 # Design System: LinkThatArtist
 
 ## Overview

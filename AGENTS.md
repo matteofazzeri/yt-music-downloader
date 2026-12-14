@@ -2,6 +2,14 @@
 
 Personal Python music pipeline: YouTube URL or artist name → MusicBrainz discography → `ytmusicapi` song search → `yt-dlp` MP3 downloads, plus a FastAPI REST backend and a Vue 3 + Vite + Tailwind SPA in `frontend/`. No linter or CI.
 
+## UI/UX
+
+- Prima di modifiche UI, leggi `PRODUCT.md` e `DESIGN.md`.
+- Usa Impeccable (`/impeccable critique`, `/impeccable polish`, `/impeccable audit`) per rifiniture e audit.
+- Rispetta i token in `frontend/src/style.css` e le regole di `DESIGN.md` (in particolare The One Signal Rule, The Tonal Stack Rule, The Lift-Only Rule).
+- Non introdurre colori hardcoded né un secondo accento.
+- Per contrasto/accessibilità, se disponibili, usa `sprezzature-accessibility` e `sprezzature-colors`.w
+
 ## Run / verify
 
 - Run from the repo root as `python src/main.py` / `python src/api.py`, not `python -m src.main`: there is no package/`__init__.py`, and modules use flat imports (`from music import *`) that rely on `src/` being on `sys.path`.
