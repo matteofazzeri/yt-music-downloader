@@ -6,7 +6,7 @@ Questo documento traccia le funzionalità discusse e pianificate per l'evoluzion
 
 Obiettivo: Implementare un sistema di log strutturato per monitorare le prestazioni, tracciare le chiamate API esterne e facilitare il debug, prima di introdurre il DB.
 
-- [X] **Setup Modulo Logger**: Creare `src/logger.py` usando il modulo standard `logging` di Python.
+- [X] **Setup Modulo Logger**: Creare `api/logger.py` usando il modulo standard `logging` di Python.
 - [X] **Output Multiplo**: Configurare il logger per scrivere sia su console (stdout) che su un file rotante (es. `logs/app.log` con `RotatingFileHandler` per evitare file infiniti).
 - [X] **Formattazione**: Ogni riga di log deve includere Data, Ora, Livello (INFO, WARNING, ERROR) e il modulo (es. `[2026-12-13 15:30:00] [INFO] [music.py] - Fetching album X`).
 - [X] **Refactoring**: Sostituire i `print()` sparsi nel codice con le chiamate `logger.info()`, `logger.error()`, ecc.
@@ -19,12 +19,12 @@ Obiettivo: Implementare un sistema di log strutturato per monitorare le prestazi
 
 Obiettivo: Ridurre le chiamate alle API esterne (MusicBrainz/YouTube), velocizzare l'app e tenere traccia dello stato della libreria.
 
-- [X] **Setup SQLite**: Creare `src/database.py` e inizializzare `library.db`.
+- [X] **Setup SQLite**: Creare `api/database.py` e inizializzare `library.db`.
 - [X] **Schema Tabelle**:
   - `artists`: `id`, `name`, `last_checked`, `check_interval` (per il demone), `image_url`.
   - `albums`: `id`, `artist_id`, `title`, `type`, `year`, `cover_url`.
   - `tracks`: `id`, `album_id`, `title`, `duration`, `file_path` (se scaricato), `is_downloaded`.
-- [X] **Caching Logic**: Modificare l'endpoint `/api/search` in `api.py`. Se l'artista è nel DB, restituire i dati da lì (istantaneo). Se non c'è, chiamare MusicBrainz, salvare nel DB e restituire.
+- [X] **Caching Logic**: Modificare l'endpoint `/api/search` in `api/server.py`. Se l'artista è nel DB, restituire i dati da lì (istantaneo). Se non c'è, chiamare MusicBrainz, salvare nel DB e restituire.
 - [X] **Integrazione File Locali**: Aggiornare `download_audio()` in `music.py` per salvare il percorso del file (`file_path`) nel DB una volta completato il download.
 
 ## 🔄 Fase 2: Ricerca Selettiva e Download (Full-Stack)
@@ -129,7 +129,7 @@ Obiettivo: Trasformare la Home da una lista piatta a una dashboard personalizzat
 
   Obiettivo: rendere l'app usabile da telefono in LAN, con layout mobile-first e installabile come PWA, senza riscrivere il backend.
 
-  - [ ] **Serving produzione**: montare `frontend/dist` in FastAPI (`StaticFiles` + fallback SPA su `/`), così un solo processo (`python src/api.py --host 0.0.0.0`) serve app + API su LAN. Documentare in README.
+  - [ ] **Serving produzione**: montare `frontend/dist` in FastAPI (`StaticFiles` + fallback SPA su `/`), così un solo processo (`python api/server.py --host 0.0.0.0`) serve app + API su LAN. Documentare in README.
   - [ ] **Layout responsive (< 640px)**:
     - Sidebar → drawer/hamburger o bottom nav (Home, Artists, Search, Queue).
     - Player: mini-player compatto + vista espandibile a schermo intero (copertina, controlli, progress, volume).

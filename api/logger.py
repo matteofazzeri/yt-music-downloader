@@ -5,8 +5,8 @@ import logging.handlers
 import os
 from pathlib import Path
 
-SRC_DIR = Path(__file__).resolve().parent
-LOG_DIR = SRC_DIR.parent / "logs"
+API_DIR = Path(__file__).resolve().parent
+LOG_DIR = API_DIR.parent / "logs"
 LOG_DIR.mkdir(exist_ok=True)
 
 LOG_FILE = LOG_DIR / "app.log"

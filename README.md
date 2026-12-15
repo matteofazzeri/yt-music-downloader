@@ -1,6 +1,6 @@
 # LinkThatArtist
 
-Download an artist's album discography from MusicBrainz as tagged MP3 files, then browse and play it in a local Spotify-style web app.
+Download an artist's album discography from MusicBrainz as tagged MP3 files, then browse and play it in a local Spotify-style web app. The Python backend lives in `api/`; the Vue app lives in `frontend/`.
 
 ## Run locally
 
@@ -8,8 +8,8 @@ From the repo root, in two terminals:
 
 ```sh
 # Terminal 1 — API backend
-pip install -r requirements.txt
-python src/api.py
+pip install -r api/requirements.txt
+python api/server.py
 
 # Terminal 2 — Vue frontend
 cd frontend
@@ -41,9 +41,9 @@ Vue 3 + Vite + Tailwind CSS v4 with a Spotify-style dark theme. `App.vue` fetche
 ## CLI
 
 ```sh
-python src/main.py "https://www.youtube.com/watch?v=xFYQQPAOz7Y"
-python src/main.py --artist "Eminem"
-python src/main.py --artist "Eminem" --list
+python api/main.py "https://www.youtube.com/watch?v=xFYQQPAOz7Y"
+python api/main.py --artist "Eminem"
+python api/main.py --artist "Eminem" --list
 ```
 
 - `--artist NAME` skips the YouTube title lookup and searches MusicBrainz directly.
@@ -62,6 +62,6 @@ Packaging is not set up for the API + frontend split yet. Run the backend and fr
 
 - Python 3.10+
 - Node.js `^20.19.0 || >=22.12.0` and npm for the frontend
-- `pip install -r requirements.txt`
+- `pip install -r api/requirements.txt`
 - `cd frontend && npm install`
 - FFmpeg is provided by `imageio-ffmpeg`; no system FFmpeg is needed.

@@ -29,7 +29,7 @@ from database import (
 from library import JobLog, _media_path, _read_cover, scan_library
 from logger import get_logger, setup_logging
 
-SRC_DIR = Path(__file__).resolve().parent
+API_DIR = Path(__file__).resolve().parent
 
 logger = get_logger(__name__)
 
@@ -409,11 +409,11 @@ def main():
 
     if args.reload:
         uvicorn.run(
-            "api:app",
+            "server:app",
             host=args.host,
             port=args.port,
             reload=True,
-            app_dir=str(SRC_DIR),
+            app_dir=str(API_DIR),
             access_log=False,
         )
     else:
