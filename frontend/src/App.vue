@@ -128,6 +128,16 @@ function playAlbum(albumName) {
   if (queue.length) playAt(queue, queue[0])
 }
 
+function shuffleAlbum(albumName) {
+  if (!selectedArtist.value) return
+
+  const queue = artists.value[selectedArtist.value]?.albums[albumName] ?? []
+  if (queue.length) {
+    shuffle.value = true
+    playAt(queue, queue[0])
+  }
+}
+
 function playArtist(name) {
   const queue = Object.values(artists.value[name]?.albums ?? {}).flat()
   if (queue.length) playAt(queue, queue[0])
@@ -380,8 +390,11 @@ onMounted(loadLibrary)
               :album="selectedAlbum"
               :tracks="albumTracks"
               :current-track="currentTrack"
+              :shuffle="shuffle"
               @back="backToAlbums"
               @select-track="playAlbumTrack"
+              @play-album="playAlbum"
+              @shuffle-album="shuffleAlbum"
             />
           </template>
         </div>

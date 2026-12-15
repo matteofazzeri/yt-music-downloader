@@ -76,12 +76,21 @@ watch([volume, muted], () => {
   localStorage.setItem(MUTED_KEY, muted.value ? '1' : '0')
 })
 
+const TEST_MODE =
+  window.location.search.includes('test=1') || window.__LTA_TEST__ === true
+
+function playAudio(element) {
+  if (!element) return
+  if (TEST_MODE) element.muted = true
+  element.play().catch(() => {})
+}
+
 function togglePlay() {
   const element = audio.value
   if (!element || !props.track) return
 
   if (element.paused) {
-    element.play().catch(() => {})
+    playAudio(element)
   } else {
     element.pause()
   }
@@ -92,7 +101,7 @@ function replay() {
   if (!element) return
 
   element.currentTime = 0
-  element.play().catch(() => {})
+  playAudio(element)
 }
 
 function seek(event) {
@@ -188,7 +197,7 @@ watch(
     if (!audio.value || !props.track) return
 
     audio.value.currentTime = 0
-    audio.value.play().catch(() => {})
+    playAudio(audio.value)
   },
 )
 
@@ -205,7 +214,7 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
 
   if ('mediaSession' in navigator) {
-    setActionHandler('play', () => audio.value?.play().catch(() => {}))
+    setActionHandler('play', () => playAudio(audio.value))
     setActionHandler('pause', () => audio.value?.pause())
     setActionHandler('previoustrack', () => emit('previous'))
     setActionHandler('nexttrack', () => emit('next'))

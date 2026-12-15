@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from database import get_cached_artist, init_db, save_artist_to_db
+from database import get_album_metadata, get_cached_artist, init_db, save_artist_to_db
 from library import JobLog, _media_path, _read_cover, scan_library
 from logger import get_logger, setup_logging
 
@@ -180,8 +180,18 @@ def _enqueue_job(job_id):
 @app.get("/api/library")
 def library():
     tracks = scan_library(str(DOWNLOAD_ROOT))
+    albums = get_album_metadata()
 
     for track in tracks:
+        meta = albums.get((track["artist"].casefold(), track["album"].casefold()), {})
+        cover_url = meta.get("cover_url")
+
+        if not cover_url and meta.get("id"):
+            cover_url = f"https://coverartarchive.org/release-group/{meta['id']}/front-500"
+
+        track["type"] = meta.get("type")
+        track["year"] = track["year"] or meta.get("year") or None
+        track["cover_url"] = cover_url or None
         track["stream"] = "/api/stream/" + quote(track["id"])
         track["cover"] = (
             "/api/cover?track=" + quote(track["id"])

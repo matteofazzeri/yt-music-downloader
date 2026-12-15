@@ -79,7 +79,7 @@ def get_cached_artist(artist_name):
             return None
 
         albums = conn.execute(
-            """SELECT id, title, type, year FROM albums
+            """SELECT id, title, type, year, cover_url FROM albums
                WHERE artist_id = ? ORDER BY position, rowid""",
             (artist["id"],),
         ).fetchall()
@@ -101,6 +101,7 @@ def get_cached_artist(artist_name):
                 "title": album["title"],
                 "type": album["type"],
                 "year": album["year"] or "",
+                "cover_url": album["cover_url"] or "",
                 "tracks": [
                     {
                         "id": track["id"],
@@ -118,6 +119,29 @@ def get_cached_artist(artist_name):
         return {"id": artist["id"], "artist": artist["name"], "releases": releases}
     finally:
         conn.close()
+
+
+def get_album_metadata():
+    """Return album metadata keyed by (artist, title), case-insensitive."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """SELECT artists.name AS artist, albums.id, albums.title, albums.type,
+                      albums.year, albums.cover_url
+               FROM albums JOIN artists ON albums.artist_id = artists.id"""
+        ).fetchall()
+    finally:
+        conn.close()
+
+    return {
+        (row["artist"].casefold(), row["title"].casefold()): {
+            "id": row["id"],
+            "type": row["type"],
+            "year": row["year"] or "",
+            "cover_url": row["cover_url"] or "",
+        }
+        for row in rows
+    }
 
 
 def save_artist_to_db(preview_data):
@@ -239,6 +263,7 @@ if __name__ == "__main__":
                     "title": "Madvillainy",
                     "type": "Album",
                     "year": "2004",
+                    "cover_url": "https://coverartarchive.org/release-group/rg-1/front-500",
                     "tracks": [
                         {"id": "track-1", "title": "Accordion", "duration": 200, "is_downloaded": False},
                         {"id": "track-2", "title": "Meat Grinder", "duration": 180, "is_downloaded": False},
@@ -249,6 +274,7 @@ if __name__ == "__main__":
                     "title": "All Caps",
                     "type": "Single",
                     "year": "2004",
+                    "cover_url": "https://coverartarchive.org/release-group/rg-2/front-500",
                     "tracks": [
                         {"id": "track-3", "title": "All Caps", "duration": 150, "is_downloaded": False},
                     ],
@@ -258,6 +284,14 @@ if __name__ == "__main__":
 
         save_artist_to_db(sample)
         assert get_cached_artist("madvillain") == sample
+
+        meta = get_album_metadata()
+        assert meta[("madvillain", "madvillainy")] == {
+            "id": "rg-1",
+            "type": "Album",
+            "year": "2004",
+            "cover_url": "https://coverartarchive.org/release-group/rg-1/front-500",
+        }
 
         mark_track_downloaded("Madvillain", "Madvillainy", "Meat Grinder", "/tmp/x.mp3")
         save_artist_to_db(sample)  # re-caching must keep download state

@@ -40,11 +40,28 @@ function gradient(name) {
   return GRADIENTS[hash]
 }
 
+function pluralize(count, singular, plural) {
+  return `${count} ${count === 1 ? singular : plural}`
+}
+
+function onCoverError(event, card) {
+  const embedded = card.cover && new URL(card.cover, window.location.href).href
+
+  if (embedded && event.target.src !== embedded) {
+    event.target.src = embedded
+  } else {
+    event.target.style.display = 'none'
+  }
+}
+
 function artistSummary(name) {
   const albums = props.artists[name]?.albums ?? {}
   const albumCount = Object.keys(albums).length
   const trackCount = Object.values(albums).reduce((sum, list) => sum + list.length, 0)
-  return `${albumCount} albums · ${trackCount} tracks`
+  return {
+    albums: pluralize(albumCount, 'album', 'albums'),
+    tracks: pluralize(trackCount, 'track', 'tracks'),
+  }
 }
 
 const artistNames = computed(() =>
@@ -62,6 +79,7 @@ const albumCards = computed(() =>
       name,
       count: list.length,
       cover: list.find((track) => track.cover)?.cover ?? null,
+      cover_url: list.find((track) => track.cover_url)?.cover_url ?? null,
     })),
 )
 </script>
@@ -73,7 +91,7 @@ const albumCards = computed(() =>
       <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
         <h1 class="text-3xl font-bold tracking-tight">Artists</h1>
         <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
-          {{ artistNames.length }} artists
+          {{ pluralize(artistNames.length, 'artist', 'artists') }}
         </span>
       </div>
     </header>
@@ -96,10 +114,12 @@ const albumCards = computed(() =>
           @click="emit('select-artist', name)"
         />
 
-        <div class="relative mb-4 aspect-square overflow-hidden rounded-full bg-gradient-to-br" :class="gradient(name)">
-          <span class="absolute inset-0 flex items-center justify-center text-5xl text-white/20" aria-hidden="true">
-            ♪
-          </span>
+        <div class="relative mb-4">
+          <div class="relative aspect-square overflow-hidden rounded-full bg-gradient-to-br" :class="gradient(name)">
+            <span class="absolute inset-0 flex items-center justify-center text-5xl text-white/20" aria-hidden="true">
+              ♪
+            </span>
+          </div>
           <button
             type="button"
             :aria-label="`Play ${name}`"
@@ -120,7 +140,10 @@ const albumCards = computed(() =>
             aria-label="Now playing"
           >♪</span>
         </div>
-        <p class="truncate text-sm text-muted">{{ artistSummary(name) }}</p>
+        <p class="text-sm text-muted flex flex-col gap-0.5">
+          <span>{{ artistSummary(name).albums }}</span>
+          <span>{{ artistSummary(name).tracks }}</span>
+        </p>
       </article>
     </div>
   </section>
@@ -139,7 +162,7 @@ const albumCards = computed(() =>
       <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
         <h1 class="truncate text-3xl font-bold tracking-tight">{{ artist }}</h1>
         <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
-          {{ albumCards.length }} albums
+          {{ pluralize(albumCards.length, 'album', 'albums') }}
         </span>
       </div>
     </header>
@@ -161,15 +184,17 @@ const albumCards = computed(() =>
         />
 
         <div class="relative mb-4 aspect-square overflow-hidden rounded-lg bg-gradient-to-br" :class="gradient(card.name)">
-          <img
-            v-if="card.cover"
-            :src="card.cover"
-            :alt="`${card.name} cover`"
-            class="h-full w-full object-cover"
-          />
-          <span v-else class="absolute inset-0 flex items-center justify-center text-5xl text-white/20" aria-hidden="true">
+          <span class="absolute inset-0 flex items-center justify-center text-5xl text-white/20" aria-hidden="true">
             ♪
           </span>
+          <img
+            v-if="card.cover_url || card.cover"
+            :key="card.cover_url || card.cover"
+            :src="card.cover_url || card.cover"
+            :alt="`${card.name} cover`"
+            class="relative h-full w-full object-cover"
+            @error="onCoverError($event, card)"
+          />
           <button
             type="button"
             :aria-label="`Play ${card.name}`"
@@ -190,7 +215,7 @@ const albumCards = computed(() =>
             aria-label="Now playing"
           >♪</span>
         </div>
-        <p class="truncate text-sm text-muted">{{ card.count }} tracks</p>
+        <p class="text-sm text-muted">{{ pluralize(card.count, 'track', 'tracks') }}</p>
       </article>
     </div>
   </section>

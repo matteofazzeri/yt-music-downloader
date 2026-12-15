@@ -49,10 +49,7 @@ function isCurrent(track) {
             class="w-6 shrink-0 text-right text-xs tabular-nums text-muted"
           >{{ index + 1 }}</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium">
-              {{ track.title }}
-              <span class="text-accent" title="Downloaded" aria-label="Downloaded">✓</span>
-            </span>
+            <span class="block truncate font-medium">{{ track.title }}</span>
             <span class="block truncate text-xs text-muted sm:hidden">{{ track.artist }}</span>
           </span>
           <span class="hidden w-1/4 min-w-0 truncate text-muted sm:block">{{ track.artist }}</span>

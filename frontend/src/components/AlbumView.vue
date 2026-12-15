@@ -7,34 +7,65 @@ const props = defineProps({
   album: { type: String, default: '' },
   tracks: { type: Array, default: () => [] },
   currentTrack: { type: Object, default: null },
+  shuffle: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['back', 'select-track'])
+const emit = defineEmits(['back', 'select-track', 'play-album', 'shuffle-album'])
 
 function isCurrent(track) {
   return track.id === props.currentTrack?.id
 }
 
-const cover = computed(() => props.tracks.find((track) => track.cover)?.cover ?? null)
+const cover = computed(() => {
+  const withCover = props.tracks.find((track) => track.cover)
+  return withCover?.cover ?? null
+})
+
+const coverUrl = computed(() => {
+  const withCoverUrl = props.tracks.find((track) => track.cover_url)
+  return withCoverUrl?.cover_url ?? null
+})
+
 const year = computed(() => props.tracks.find((track) => track.year)?.year ?? null)
+const albumType = computed(() => props.tracks.find((track) => track.type)?.type ?? null)
+
 const totalDuration = computed(() =>
   props.tracks.reduce((sum, track) => sum + (track.duration || 0), 0),
 )
 
-const meta = computed(() => {
-  const parts = [props.artist]
-  if (year.value) parts.push(year.value)
-  parts.push(`${props.tracks.length} tracks`)
-  parts.push(formatTotal(totalDuration.value))
-  return parts.join(' · ')
+const trackCount = computed(() => props.tracks.length)
+
+const isSingles = computed(() => props.album === 'Singles')
+
+const typeLabel = computed(() => {
+  if (isSingles.value) return 'Singles'
+  if (albumType.value === 'Single') return 'Single'
+  return 'Album'
 })
 
 function formatTotal(seconds) {
   const minutes = Math.round(seconds / 60)
   if (!minutes) return '0 min'
   if (minutes < 60) return `${minutes} min`
-
   return `${Math.floor(minutes / 60)} hr ${minutes % 60} min`
+}
+
+function onPlayAlbum() {
+  emit('play-album', props.album)
+}
+
+function onShuffleAlbum() {
+  emit('shuffle-album', props.album)
+}
+
+function onCoverError(event) {
+  const embedded = cover.value && new URL(cover.value, window.location.href).href
+
+  if (embedded && event.target.src !== embedded) {
+    event.target.src = embedded
+  } else {
+    event.target.style.display = 'none'
+  }
 }
 </script>
 
@@ -49,15 +80,59 @@ function formatTotal(seconds) {
     </button>
 
     <header class="mb-8 flex flex-col gap-6 sm:flex-row sm:items-end">
-      <div class="h-48 w-48 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black shadow-xl">
-        <img v-if="cover" :src="cover" :alt="`${album} cover`" class="h-full w-full object-cover" />
-        <span v-else class="flex h-full items-center justify-center text-5xl text-white/20" aria-hidden="true">♪</span>
+      <div class="relative h-48 w-48 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black shadow-xl">
+        <span class="absolute inset-0 flex items-center justify-center text-5xl text-white/20" aria-hidden="true">♪</span>
+        <img
+          v-if="coverUrl || cover"
+          :key="album"
+          :src="coverUrl || cover"
+          :alt="`${album} cover`"
+          class="relative h-full w-full object-cover"
+          @error="onCoverError"
+        />
       </div>
 
-      <div class="min-w-0">
-        <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Album</p>
-        <h1 class="mt-2 text-4xl font-black tracking-tight">{{ album }}</h1>
-        <p class="mt-3 text-sm text-muted">{{ meta }}</p>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-end gap-3 mb-3">
+          <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">{{ typeLabel }}</p>
+          <span v-if="year" class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted">
+            {{ year }}
+          </span>
+        </div>
+        <h1 class="mt-2 text-4xl font-black tracking-tight truncate">{{ album }}</h1>
+        <p class="mt-3 text-sm text-muted flex flex-wrap items-center gap-4">
+          <span>{{ trackCount }} track{{ trackCount !== 1 ? 's' : '' }}</span>
+          <span>{{ formatTotal(totalDuration) }}</span>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3 sm:ml-auto">
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          @click="onPlayAlbum"
+          :disabled="!trackCount"
+          aria-label="Play album"
+        >
+          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          Play
+        </button>
+        <button
+          type="button"
+          :aria-pressed="shuffle"
+          class="inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          :class="shuffle ? 'text-accent' : ''"
+          @click="onShuffleAlbum"
+          :disabled="!trackCount"
+          aria-label="Shuffle album"
+        >
+          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+            <path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z" />
+          </svg>
+          Shuffle
+        </button>
       </div>
     </header>
 
@@ -82,10 +157,7 @@ function formatTotal(seconds) {
           >{{ track.track || index + 1 }}</span>
           <span class="hidden w-6 shrink-0 text-accent group-hover:inline" aria-hidden="true">▶</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium">
-              {{ track.title }}
-              <span class="text-accent" title="Downloaded" aria-label="Downloaded">✓</span>
-            </span>
+            <span class="block truncate font-medium">{{ track.title }}</span>
             <span class="block truncate text-xs text-muted sm:hidden">{{ artist }}</span>
           </span>
           <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">

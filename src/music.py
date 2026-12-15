@@ -206,6 +206,7 @@ def preview_artist(artist_name):
             "title": rg["title"],
             "type": rg["primary-type"],
             "year": songs[0].get("year", ""),
+            "cover_url": songs[0].get("cover_url", ""),
             "tracks": [
                 {
                     "id": song["id"],
