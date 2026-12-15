@@ -223,7 +223,7 @@ A quiet pill that floats over the shelf. The header is sticky with an 80% canvas
 
 ### Track Row
 
-A dense, quiet shelf row. The row is a full-width button with 16px gap, 6px radius, 8px/12px padding, and 14px text; it is transparent by default and goes white/10 on hover. The leading index is 24px wide, 12px, right-aligned, tabular, and muted; the title is white and medium; artist and album are muted, truncated columns revealed at sm and md; the duration is 12px tabular muted on the right. A downloaded track carries a green ✓ after its title **only in PreviewModal** — Library and AlbumView rows do not show the checkmark since they are the local library. Album rows swap the number for a green ▶ on hover. There are no dividers. The currently playing row takes a white/5 fill and replaces its index with a green ♪; the title stays white.
+A dense, quiet shelf row. The row is a full-width button with 16px gap, 6px radius, 8px/12px padding, and 14px text; it is transparent by default and goes white/10 on hover. The leading index is 24px wide, 12px, right-aligned, tabular, and muted; the title is white and medium; artist and album are muted, truncated columns revealed at sm and md; the duration is 12px tabular muted on the right. A downloaded track carries a green ✓ after its title **only in PreviewModal** — Library and AlbumView rows do not show the checkmark since they are the local library. Album rows swap the number for a green ▶ on hover. There are no dividers. The currently playing row takes a white/5 fill and replaces its index with a green ♪; the title stays white. Every row ends with a 40px round heart button (SVG, `aria-pressed`): a muted outline when not favorited, a green filled heart when favorited, with a visible focus ring. The heart is a sibling of the row button, so it never starts playback.
 
 ### Artist & Album Cards
 
@@ -236,6 +236,10 @@ A gallery label. The eyebrow is 12px semibold, uppercase, 0.3em tracking, muted;
 ### Album Header
 
 The album view header pairs a 192px cover (shadow-xl, 8px radius) with metadata and actions. Cover sources: `cover_url` from the album cache (Cover Art Archive), then embedded file art (`/api/cover`), then gradient fallback. The eyebrow reads the release type: "Album", "Single", or "Singles" (for the aggregate singles folder). Meta shows year chip (if present), pluralized track count ("1 track" / "N tracks"), and total duration. Two actions on the right: primary **Play** (green, ▶, `bg-accent text-black`) starts the album in order; secondary **Shuffle** (ghost, `border-white/10`, toggles `shuffle` state and plays) starts shuffled. Both have visible focus rings. No "downloaded" indicators appear here — those live only in PreviewModal.
+
+### Liked Songs
+
+The same shelf as Home, filtered to favorites. It reuses the Home list layout with a "Your favorites" eyebrow, a "Liked Songs" headline, a pluralized count pill, and primary **Play** / secondary **Shuffle** actions identical to the album header. Rows carry the same heart in its green filled state; un-hearting removes the row immediately (optimistic, restored if the API call fails). The empty state reads "No liked songs yet. Tap the heart on a track."
 
 ### Player Bar
 

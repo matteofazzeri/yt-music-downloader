@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import FavoriteButton from './FavoriteButton.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -138,32 +139,37 @@ function onCoverError(event) {
 
     <ol class="space-y-1">
       <li v-for="(track, index) in tracks" :key="track.id">
-        <button
-          type="button"
-          class="group flex w-full items-center gap-4 rounded-md px-3 py-2 text-left text-sm transition hover:bg-white/10"
+        <div
+          class="group flex items-center gap-2 rounded-md pr-1 transition hover:bg-white/10"
           :class="isCurrent(track) ? 'bg-white/5' : ''"
-          :aria-current="isCurrent(track) ? 'true' : undefined"
-          @click="emit('select-track', track)"
         >
-          <span
-            v-if="isCurrent(track)"
-            class="w-6 shrink-0 text-right text-xs text-accent group-hover:hidden"
-            title="Now playing"
-            aria-hidden="true"
-          >♪</span>
-          <span
-            v-else
-            class="w-6 shrink-0 text-right text-xs tabular-nums text-muted group-hover:hidden"
-          >{{ track.track || index + 1 }}</span>
-          <span class="hidden w-6 shrink-0 text-accent group-hover:inline" aria-hidden="true">▶</span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium">{{ track.title }}</span>
-            <span class="block truncate text-xs text-muted sm:hidden">{{ artist }}</span>
-          </span>
-          <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">
-            {{ formatTime(track.duration) }}
-          </span>
-        </button>
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm"
+            :aria-current="isCurrent(track) ? 'true' : undefined"
+            @click="emit('select-track', track)"
+          >
+            <span
+              v-if="isCurrent(track)"
+              class="w-6 shrink-0 text-right text-xs text-accent group-hover:hidden"
+              title="Now playing"
+              aria-hidden="true"
+            >♪</span>
+            <span
+              v-else
+              class="w-6 shrink-0 text-right text-xs tabular-nums text-muted group-hover:hidden"
+            >{{ track.track || index + 1 }}</span>
+            <span class="hidden w-6 shrink-0 text-accent group-hover:inline" aria-hidden="true">▶</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium">{{ track.title }}</span>
+              <span class="block truncate text-xs text-muted sm:hidden">{{ artist }}</span>
+            </span>
+            <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">
+              {{ formatTime(track.duration) }}
+            </span>
+          </button>
+          <FavoriteButton :track="track" />
+        </div>
       </li>
     </ol>
   </section>

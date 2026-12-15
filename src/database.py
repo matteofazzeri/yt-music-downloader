@@ -58,6 +58,12 @@ def init_db():
                     FOREIGN KEY (album_id) REFERENCES albums (id)
                 )
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS favorites (
+                    track_id TEXT PRIMARY KEY,
+                    created_at INTEGER NOT NULL
+                )
+            """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_albums_artist ON albums (artist_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_album ON tracks (album_id)")
             conn.commit()
@@ -142,6 +148,55 @@ def get_album_metadata():
         }
         for row in rows
     }
+
+
+def add_favorite(track_id):
+    """Mark a track as favorite (idempotent)."""
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute(
+                "INSERT OR IGNORE INTO favorites (track_id, created_at) VALUES (?, ?)",
+                (track_id, int(time.time())),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def remove_favorite(track_id):
+    """Remove a track from favorites (idempotent)."""
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute("DELETE FROM favorites WHERE track_id = ?", (track_id,))
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def get_favorites():
+    """Return favorite track IDs, newest first."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT track_id FROM favorites ORDER BY created_at DESC, rowid DESC"
+        ).fetchall()
+    finally:
+        conn.close()
+    return [row["track_id"] for row in rows]
+
+
+def is_favorite(track_id):
+    """Return whether a track is a favorite."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT 1 FROM favorites WHERE track_id = ?", (track_id,)
+        ).fetchone()
+    finally:
+        conn.close()
+    return row is not None
 
 
 def save_artist_to_db(preview_data):
@@ -302,5 +357,12 @@ if __name__ == "__main__":
         ).fetchone()
         conn.close()
         assert row["is_downloaded"] == 1 and row["file_path"] == "/tmp/x.mp3"
+
+        assert get_favorites() == [] and not is_favorite("track-1")
+        add_favorite("track-1")
+        add_favorite("track-1")  # idempotent
+        assert get_favorites() == ["track-1"] and is_favorite("track-1")
+        remove_favorite("track-1")
+        assert get_favorites() == [] and not is_favorite("track-1")
 
         print("database self-check OK")

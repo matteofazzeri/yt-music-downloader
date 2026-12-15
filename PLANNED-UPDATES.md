@@ -79,8 +79,8 @@ Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
 
 ## ❤️ Fase 5: Funzionalità Extra
 
-- [ ] **Liked Songs**: Aggiungere una tabella `favorites` nel DB e un cuore accanto a ogni traccia per salvare i brani preferiti in una playlist "Liked Songs".
-- [ ] **Cover Art**: Implementare il recupero e il salvataggio delle immagini degli artisti e delle copertine degli album nel DB durante la ricerca. Se mancano (es. album non ancora scaricati), usare un gradiente colorato generato in base al nome dell'artista (già implementato parzialmente nel frontend). Copertine album fatte: `cover_url` popolato da Cover Art Archive in `preview_artist`, salvato nel DB, esposto da `/api/library` (con fallback dall'MBID) e usato in AlbumView/ArtistsView con fallback gradiente; immagini artisti ancora mancanti.
+- [X] **Liked Songs**: Aggiungere una tabella `favorites` nel DB e un cuore accanto a ogni traccia per salvare i brani preferiti in una playlist "Liked Songs".
+- [ ] **Cover Art**: Implementare il recupero e il salvataggio delle immagini degli artisti e delle copertine degli album nel DB durante la ricerca. Se mancano (es. album non ancora scaricati), usare un gradiente colorato generato in base al nome dell'artista (già implementato parzialmente nel frontend). Copertine album fatte: `cover_url` popolato da Cover Art Archive in `preview_artist`, salvato nel DB, esposto da `/api/library` (con fallback dall'MBID) e usato in AlbumView/ArtistsView/SearchView con fallback gradiente; immagini artisti ancora mancanti.
 
 ## 📁 Fase 6: Playlist Personalizzate (Full-Stack)
 

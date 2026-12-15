@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import FavoriteButton from './FavoriteButton.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -20,6 +21,16 @@ function isCurrent(track) {
 const total = computed(
   () => props.results.artists.length + props.results.albums.length + props.results.tracks.length,
 )
+
+function onCoverError(event, item) {
+  const src = event.target.getAttribute('src')
+
+  if (item.cover && src !== item.cover) {
+    event.target.src = item.cover
+  } else {
+    event.target.style.display = 'none'
+  }
+}
 </script>
 
 <template>
@@ -72,15 +83,16 @@ const total = computed(
             @click="emit('select-album', item.artist, item.album)"
           >
             <span class="relative mb-4 block aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black">
-              <img
-                v-if="item.cover"
-                :src="item.cover"
-                :alt="`${item.album} cover`"
-                class="h-full w-full object-cover"
-              />
-              <span v-else class="absolute inset-0 flex items-center justify-center text-4xl text-white/20" aria-hidden="true">
+              <span class="absolute inset-0 flex items-center justify-center text-4xl text-white/20" aria-hidden="true">
                 ♪
               </span>
+              <img
+                v-if="item.cover_url || item.cover"
+                :src="item.cover_url || item.cover"
+                :alt="`${item.album} cover`"
+                class="relative h-full w-full object-cover"
+                @error="onCoverError($event, item)"
+              />
             </span>
             <span class="block truncate font-semibold">{{ item.album }}</span>
             <span class="block truncate text-sm text-muted">{{ item.artist }} · {{ item.count }} tracks</span>
@@ -92,29 +104,34 @@ const total = computed(
         <h2 class="mb-3 text-lg font-semibold">Songs</h2>
         <ul class="space-y-1">
           <li v-for="track in results.tracks" :key="track.id">
-            <button
-              type="button"
-              class="flex w-full items-center gap-4 rounded-md px-3 py-2 text-left text-sm transition hover:bg-white/10"
+            <div
+              class="flex items-center gap-2 rounded-md pr-1 transition hover:bg-white/10"
               :class="isCurrent(track) ? 'bg-white/5' : ''"
-              :aria-current="isCurrent(track) ? 'true' : undefined"
-              @click="emit('select-track', track)"
             >
-              <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">
-                  <span
-                    v-if="isCurrent(track)"
-                    class="mr-1 text-accent"
-                    title="Now playing"
-                    aria-hidden="true"
-                  >♪</span>
-                  {{ track.title }}
+              <button
+                type="button"
+                class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm"
+                :aria-current="isCurrent(track) ? 'true' : undefined"
+                @click="emit('select-track', track)"
+              >
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium">
+                    <span
+                      v-if="isCurrent(track)"
+                      class="mr-1 text-accent"
+                      title="Now playing"
+                      aria-hidden="true"
+                    >♪</span>
+                    {{ track.title }}
+                  </span>
+                  <span class="block truncate text-xs text-muted">{{ track.artist }} · {{ track.album }}</span>
                 </span>
-                <span class="block truncate text-xs text-muted">{{ track.artist }} · {{ track.album }}</span>
-              </span>
-              <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">
-                {{ formatTime(track.duration) }}
-              </span>
-            </button>
+                <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">
+                  {{ formatTime(track.duration) }}
+                </span>
+              </button>
+              <FavoriteButton :track="track" />
+            </div>
           </li>
         </ul>
       </section>

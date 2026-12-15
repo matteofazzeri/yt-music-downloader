@@ -50,6 +50,8 @@ const albumTracks = computed(() => {
   return artists.value[selectedArtist.value]?.albums[selectedAlbum.value] ?? []
 })
 
+const likedTracks = computed(() => tracks.value.filter((track) => track.favorited))
+
 const searchResults = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   const results = { artists: [], albums: [], tracks: [] }
@@ -64,6 +66,7 @@ const searchResults = computed(() => {
           artist: artistName,
           album: albumName,
           cover: list.find((track) => track.cover)?.cover ?? null,
+          cover_url: list.find((track) => track.cover_url)?.cover_url ?? null,
           count: list.length,
         })
       }
@@ -143,6 +146,21 @@ function playArtist(name) {
   if (queue.length) playAt(queue, queue[0])
 }
 
+function playLiked(track) {
+  playAt(likedTracks.value, track)
+}
+
+function playAllLiked() {
+  if (likedTracks.value.length) playAt(likedTracks.value, likedTracks.value[0])
+}
+
+function shuffleLiked() {
+  if (likedTracks.value.length) {
+    shuffle.value = true
+    playAt(likedTracks.value, likedTracks.value[0])
+  }
+}
+
 function clearSearch() {
   searchQuery.value = ''
 }
@@ -181,6 +199,13 @@ function showHome() {
 function showArtists() {
   clearSearch()
   currentView.value = 'artists'
+  selectedArtist.value = null
+  selectedAlbum.value = null
+}
+
+function showLiked() {
+  clearSearch()
+  currentView.value = 'liked'
   selectedArtist.value = null
   selectedAlbum.value = null
 }
@@ -304,6 +329,14 @@ onMounted(loadLibrary)
           <button
             type="button"
             class="w-full rounded-md px-3 py-2 text-left font-medium transition"
+            :class="currentView === 'liked' ? 'bg-white/10 text-white' : 'text-muted hover:bg-white/5 hover:text-white'"
+            @click="showLiked"
+          >
+            Liked Songs
+          </button>
+          <button
+            type="button"
+            class="w-full rounded-md px-3 py-2 text-left font-medium transition"
             :class="
               currentView === 'artists' || currentView === 'album'
                 ? 'bg-white/10 text-white'
@@ -363,6 +396,19 @@ onMounted(loadLibrary)
               :tracks="tracks"
               :current-track="currentTrack"
               @select-track="playTrack"
+            />
+            <Library
+              v-else-if="currentView === 'liked'"
+              :tracks="likedTracks"
+              :current-track="currentTrack"
+              :show-actions="true"
+              :shuffle="shuffle"
+              eyebrow="Your favorites"
+              heading="Liked Songs"
+              empty-text="No liked songs yet. Tap the heart on a track."
+              @select-track="playLiked"
+              @play-all="playAllLiked"
+              @shuffle-all="shuffleLiked"
             />
             <ArtistsView
               v-else-if="currentView === 'artists'"

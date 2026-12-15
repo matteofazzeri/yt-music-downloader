@@ -17,7 +17,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from database import get_album_metadata, get_cached_artist, init_db, save_artist_to_db
+from database import (
+    add_favorite,
+    get_album_metadata,
+    get_cached_artist,
+    get_favorites,
+    init_db,
+    remove_favorite,
+    save_artist_to_db,
+)
 from library import JobLog, _media_path, _read_cover, scan_library
 from logger import get_logger, setup_logging
 
@@ -181,6 +189,7 @@ def _enqueue_job(job_id):
 def library():
     tracks = scan_library(str(DOWNLOAD_ROOT))
     albums = get_album_metadata()
+    favorites = set(get_favorites())
 
     for track in tracks:
         meta = albums.get((track["artist"].casefold(), track["album"].casefold()), {})
@@ -192,6 +201,7 @@ def library():
         track["type"] = meta.get("type")
         track["year"] = track["year"] or meta.get("year") or None
         track["cover_url"] = cover_url or None
+        track["favorited"] = track["id"] in favorites
         track["stream"] = "/api/stream/" + quote(track["id"])
         track["cover"] = (
             "/api/cover?track=" + quote(track["id"])
@@ -203,6 +213,30 @@ def library():
         "count": len(tracks),
         "root": str(DOWNLOAD_ROOT),
     }
+
+
+@app.get("/api/favorites")
+def favorites():
+    ids = get_favorites()
+    return {"favorites": ids, "count": len(ids)}
+
+
+@app.post("/api/favorites/{track_id:path}")
+def favorite(track_id: str):
+    if not track_id.strip():
+        raise HTTPException(status_code=400, detail="track_id must not be empty.")
+
+    add_favorite(track_id)
+    return {"track_id": track_id, "favorited": True}
+
+
+@app.delete("/api/favorites/{track_id:path}")
+def unfavorite(track_id: str):
+    if not track_id.strip():
+        raise HTTPException(status_code=400, detail="track_id must not be empty.")
+
+    remove_favorite(track_id)
+    return {"track_id": track_id, "favorited": False}
 
 
 @app.get("/api/stream/{relpath:path}")
