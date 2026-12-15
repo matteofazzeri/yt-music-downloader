@@ -18,7 +18,10 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from config import (
+    COPY_EXISTING,
+    COPY_TO_LIBRARY,
     CORS_ORIGINS,
+    DELETE_STAGING_AFTER_COPY,
     LIBRARY_DIR,
     LIBRARY_ROOT,
     SERVER_HOST,
@@ -120,15 +123,22 @@ def _job_json(job, include_log=True):
     return data
 
 
-def _run_download(mode, target, root, tracks=None):
+def _run_download(mode, target, staging_root, library_root, tracks=None):
     from main import download_artist, download_from_url, download_selection
 
+    options = {
+        "library_dir": library_root,
+        "copy_to_library": COPY_TO_LIBRARY,
+        "delete_staging_after_copy": DELETE_STAGING_AFTER_COPY,
+        "copy_existing": COPY_EXISTING,
+    }
+
     if mode == "artist":
-        download_artist(target, root)
+        download_artist(target, staging_root, **options)
     elif mode == "selection":
-        download_selection(tracks or [], root)
+        download_selection(tracks or [], staging_root, **options)
     else:
-        download_from_url(target, root)
+        download_from_url(target, staging_root, **options)
 
 
 def _worker_loop():
@@ -150,6 +160,7 @@ def _worker_loop():
                         job["mode"],
                         job["target"],
                         str(STAGING_ROOT),
+                        str(LIBRARY_ROOT),
                         job.get("tracks"),
                     )
                 state = "done"

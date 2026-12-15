@@ -24,11 +24,29 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies `/api` to the 
 The backend reads `api/config.toml` when present; copy `api/config.example.toml` to create it, or point `LTA_CONFIG` at another file. Relative paths resolve from the repo root. Precedence is CLI flags > environment variables > file > defaults.
 
 - `[server]`: `host`, `port`, `cors_origins`.
-- `[paths]`: `staging_dir` (default `downloads/`), `library_dir` (empty means the staging directory), `db_path` (default `library.db`), `logs_dir` (default `logs/`).
-- `[library]`: `copy_to_library`, `delete_staging_after_copy`, `copy_existing` (`skip` or `overwrite`).
+- `[paths]`: `staging_dir` (local download target, default `downloads/`), `library_dir` (what the app and Jellyfin scan; empty means staging), `db_path` (default `library.db`), `logs_dir` (default `logs/`).
+- `[library]`: `copy_to_library` (copy tagged downloads from staging to library), `delete_staging_after_copy`, `copy_existing` (`skip` or `overwrite`).
 - Environment overrides: `LTA_STAGING_DIR` (legacy alias `LTA_DOWNLOAD_ROOT`), `LTA_LIBRARY_DIR`, `LTA_DB_PATH`, `LTA_LOGS_DIR`, `LTA_COPY_TO_LIBRARY`, `LTA_CORS_ORIGINS`.
 
 `api/config.toml` is gitignored.
+
+## Storage, SMB and Jellyfin
+
+Downloads are written to `staging_dir`, while the app scans `library_dir`. With `copy_to_library = true`, every tagged MP3 is copied to `<library_dir>/<Artist>/<Album>/<Track>.mp3` after download. The copy is written to `Track.mp3.tmp` in the destination folder and then renamed atomically, so partial files never appear in the library even across volumes.
+
+- `copy_existing = "skip"` keeps an existing library file; `"overwrite"` replaces it.
+- `delete_staging_after_copy = true` removes the local staging file only after a successful copy.
+- If the share is unavailable, permissions fail, or the disk is full, the file stays in staging, a warning is logged, and the download job still succeeds.
+
+On Windows, run the backend with `library_dir` on a mapped drive (`Z:/Music/LinkThatArtist`) or a UNC path (`'\\NAS\Music\LinkThatArtist'`). In WSL, use the mounted path (`/mnt/z/Music/LinkThatArtist`).
+
+To copy an existing staging tree, or to retry after the share comes back:
+
+```sh
+python api/main.py --sync-library --library "Z:/Music/LinkThatArtist"
+```
+
+`--sync-library` preserves the `<Artist>/<Album>/<Track>.mp3` layout, respects `copy_existing`, reports `copied/skipped/errors`, and leaves staging in place. There is no direct Jellyfin integration: trigger a library scan manually, or schedule one in Jellyfin after the sync.
 
 ## API backend
 
@@ -59,7 +77,9 @@ python api/main.py --artist "Eminem" --list
 
 - `--artist NAME` skips the YouTube title lookup and searches MusicBrainz directly.
 - `--list` prints YouTube links without downloading.
-- `-o DIR` changes the output directory (default `staging_dir` from config, `downloads` when unset).
+- `-o DIR` changes the staging directory (default `staging_dir` from config, `downloads` when unset).
+- `--library PATH` overrides `library_dir` for this run.
+- `--sync-library` copies all staged MP3s to the library and exits; it respects `copy_existing` and leaves staging intact.
 
 Files go to `<output>/<Artist>/<Album>/<Track>.mp3`, encoded at 320 kbps. Existing MP3s are skipped. Album release groups are downloaded normally; single-only tracks go to `<Artist>/Singles/`, and tracks already present on an album are skipped. EPs are skipped.
 

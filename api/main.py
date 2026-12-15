@@ -2,7 +2,13 @@ import argparse
 import os
 import sys
 
-from config import STAGING_DIR
+from config import (
+    COPY_EXISTING,
+    COPY_TO_LIBRARY,
+    DELETE_STAGING_AFTER_COPY,
+    LIBRARY_DIR,
+    STAGING_DIR,
+)
 from logger import get_logger, setup_logging
 from music import *
 from webscraping import get_video_title
@@ -19,7 +25,13 @@ def parse_args():
     parser.add_argument("url", nargs="?", default=DEFAULT_URL, help="YouTube music video URL")
     parser.add_argument("-a", "--artist", help="Artist name; skips the YouTube title lookup")
     parser.add_argument("-l", "--list", action="store_true", help="Print YouTube links without downloading")
-    parser.add_argument("-o", "--output", default=str(STAGING_DIR), help="Output directory (default: %(default)s)")
+    parser.add_argument("-o", "--output", default=str(STAGING_DIR), help="Staging directory (default: %(default)s)")
+    parser.add_argument("--library", default=None, help="Library directory (default: config library_dir)")
+    parser.add_argument(
+        "--sync-library",
+        action="store_true",
+        help="Copy staged MP3s to the library and exit (respects copy_existing)",
+    )
     return parser.parse_args()
 
 
@@ -52,25 +64,63 @@ def build_songs(albums, artist, list_only=False):
     return songs
 
 
-def download_artist(artist, output_dir=str(STAGING_DIR), list_only=False):
+def download_artist(
+    artist,
+    staging_dir=str(STAGING_DIR),
+    list_only=False,
+    library_dir=LIBRARY_DIR,
+    copy_to_library=COPY_TO_LIBRARY,
+    delete_staging_after_copy=DELETE_STAGING_AFTER_COPY,
+    copy_existing=COPY_EXISTING,
+):
     albums, artist_name = Discography(artist)
     songs = build_songs(albums, artist_name, list_only)
 
     if not list_only:
-        download_many(songs, output_dir)
+        download_many(
+            songs,
+            staging_dir,
+            library_dir=library_dir,
+            copy_to_library=copy_to_library,
+            delete_staging_after_copy=delete_staging_after_copy,
+            copy_existing=copy_existing,
+        )
 
     return songs
 
 
-def download_from_url(url, output_dir=str(STAGING_DIR), list_only=False):
+def download_from_url(
+    url,
+    staging_dir=str(STAGING_DIR),
+    list_only=False,
+    library_dir=LIBRARY_DIR,
+    copy_to_library=COPY_TO_LIBRARY,
+    delete_staging_after_copy=DELETE_STAGING_AFTER_COPY,
+    copy_existing=COPY_EXISTING,
+):
     name = get_video_title(url)
     if not name:
         raise LookupError("Could not read the YouTube video title.")
 
-    return download_artist(name, output_dir, list_only)
+    return download_artist(
+        name,
+        staging_dir,
+        list_only,
+        library_dir=library_dir,
+        copy_to_library=copy_to_library,
+        delete_staging_after_copy=delete_staging_after_copy,
+        copy_existing=copy_existing,
+    )
 
 
-def download_selection(tracks, output_dir=str(STAGING_DIR)):
+def download_selection(
+    tracks,
+    staging_dir=str(STAGING_DIR),
+    library_dir=LIBRARY_DIR,
+    copy_to_library=COPY_TO_LIBRARY,
+    delete_staging_after_copy=DELETE_STAGING_AFTER_COPY,
+    copy_existing=COPY_EXISTING,
+):
     songs = []
 
     for track in tracks:
@@ -96,7 +146,14 @@ def download_selection(tracks, output_dir=str(STAGING_DIR)):
             "url": video_url,
         })
 
-    download_many(songs, output_dir)
+    download_many(
+        songs,
+        staging_dir,
+        library_dir=library_dir,
+        copy_to_library=copy_to_library,
+        delete_staging_after_copy=delete_staging_after_copy,
+        copy_existing=copy_existing,
+    )
     return songs
 
 
@@ -107,13 +164,28 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     args = parse_args()
-    output_dir = os.path.expanduser(args.output)
+    staging_dir = os.path.expanduser(args.output)
+    library_dir = os.path.expanduser(args.library) if args.library else LIBRARY_DIR
+
+    if args.sync_library:
+        if not library_dir:
+            raise SystemExit("library_dir is not configured; pass --library PATH.")
+
+        sync_library(staging_dir, library_dir, COPY_EXISTING)
+        return
+
+    options = {
+        "library_dir": library_dir,
+        "copy_to_library": COPY_TO_LIBRARY,
+        "delete_staging_after_copy": DELETE_STAGING_AFTER_COPY,
+        "copy_existing": COPY_EXISTING,
+    }
 
     try:
         if args.artist:
-            download_artist(args.artist, output_dir, args.list)
+            download_artist(args.artist, staging_dir, args.list, **options)
         else:
-            download_from_url(args.url, output_dir, args.list)
+            download_from_url(args.url, staging_dir, args.list, **options)
     except LookupError as e:
         raise SystemExit(e)
 

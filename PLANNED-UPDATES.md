@@ -80,6 +80,8 @@ Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
 ## ❤️ Fase 5: Funzionalità Extra
 
 - [X] **Liked Songs**: Aggiungere una tabella `favorites` nel DB e un cuore accanto a ogni traccia per salvare i brani preferiti in una playlist "Liked Songs".
+- [X] **Storage staging → library**: Separare la directory di download (staging) dalla libreria scansionata/riprodotta, con copia atomica configurabile (`copy_existing`, rimozione staging) e sync CLI (`--sync-library`).
+- [X] **SMB/Jellyfin**: Supportare path UNC o drive mappati come `library_dir`, con fallimenti di copia non bloccanti e riscansione Jellyfin manuale/schedulata documentata.
 - [ ] **Cover Art**: Implementare il recupero e il salvataggio delle immagini degli artisti e delle copertine degli album nel DB durante la ricerca. Se mancano (es. album non ancora scaricati), usare un gradiente colorato generato in base al nome dell'artista (già implementato parzialmente nel frontend). Copertine album fatte: `cover_url` popolato da Cover Art Archive in `preview_artist`, salvato nel DB, esposto da `/api/library` (con fallback dall'MBID) e usato in AlbumView/ArtistsView/SearchView con fallback gradiente; immagini artisti ancora mancanti.
 
 ## 📁 Fase 6: Playlist Personalizzate (Full-Stack)

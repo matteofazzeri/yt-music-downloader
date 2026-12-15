@@ -12,13 +12,20 @@ cors_origins = [
 ]
 
 [paths]
+# Local download target.
 staging_dir = "downloads"
-# Leave empty to scan the staging directory.
+# What the app (and Jellyfin) scans. Empty means use staging_dir.
+# Windows mapped drive: "Z:/Music/LinkThatArtist"
+# Windows UNC:          '\\NAS\Music\LinkThatArtist'
+# WSL mount:            "/mnt/z/Music/LinkThatArtist"
 library_dir = ""
 db_path = "library.db"
 logs_dir = "logs"
 
 [library]
+# Copy each finished/tagged MP3 from staging to library.
 copy_to_library = false
+# Delete the staging copy only after a successful copy.
 delete_staging_after_copy = false
-copy_existing = "skip"  # skip | overwrite
+# skip | overwrite
+copy_existing = "skip"

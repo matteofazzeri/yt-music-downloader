@@ -1,13 +1,21 @@
 import os
+import shutil
 import time
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import yt_dlp
 import musicbrainzngs
 from ytmusicapi import YTMusic
 
-from config import STAGING_DIR
+from config import (
+    COPY_EXISTING,
+    COPY_TO_LIBRARY,
+    DELETE_STAGING_AFTER_COPY,
+    LIBRARY_DIR,
+    STAGING_DIR,
+)
 from database import mark_track_downloaded
 from logger import get_logger
 from stringEdit import *
@@ -248,32 +256,138 @@ def get_url(video_id):
     return f"https://www.youtube.com/watch?v={video_id}" if video_id else None
 
 
-def download_audio(song, output_dir):
+def _track_path(root, song):
+    return (
+        Path(root).expanduser().resolve()
+        / safe_filename(song["artist"])
+        / safe_filename(song["album"])
+        / (safe_filename(song["title"]) + ".mp3")
+    )
+
+
+def already_downloaded(song, staging_dir, library_dir=None):
+    """Return the existing MP3 path from staging or library, or None."""
+    for root in (staging_dir, library_dir):
+        if not root:
+            continue
+
+        path = _track_path(root, song)
+
+        if path.is_file():
+            return path
+
+    return None
+
+
+def _copy_atomic(source, destination, copy_existing):
+    """Copy source to destination through a temp file in the destination dir."""
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+
+    if destination.exists() and copy_existing != "overwrite":
+        logger.info(f"Library copy skipped (exists): {destination}")
+        return False
+
+    temp = destination.with_name(destination.name + ".tmp")
+
+    try:
+        shutil.copy2(source, temp)
+        os.replace(temp, destination)
+    finally:
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError as e:
+            logger.warning(f"Could not remove temporary copy {temp}: {e}")
+
+    logger.info(f"Copied to library: {destination}")
+    return True
+
+
+def _publish_track(
+    staging_path,
+    staging_dir,
+    library_dir,
+    copy_to_library,
+    delete_staging_after_copy,
+    copy_existing,
+):
+    """Copy a staged MP3 to the library and return the path to record in the DB."""
+    staging_root = Path(staging_dir).expanduser().resolve()
+    library_root = Path(library_dir).expanduser().resolve() if library_dir else None
+
+    if not copy_to_library or not library_root or library_root == staging_root:
+        return staging_path
+
+    try:
+        relpath = Path(staging_path).resolve().relative_to(staging_root)
+    except ValueError:
+        logger.warning(f"Staging file is outside {staging_root}: {staging_path}")
+        return staging_path
+
+    destination = library_root / relpath
+
+    try:
+        copied = _copy_atomic(staging_path, destination, copy_existing)
+    except Exception as e:
+        logger.warning(f"Library copy failed for {destination}: {e} (kept in staging)")
+        return staging_path
+
+    if not destination.exists():
+        return staging_path
+
+    if copied and delete_staging_after_copy:
+        try:
+            Path(staging_path).unlink()
+            logger.info(f"Removed staging copy: {staging_path}")
+        except OSError as e:
+            logger.warning(f"Could not remove staging copy {staging_path}: {e}")
+
+    return destination
+
+
+def download_audio(
+    song,
+    staging_dir,
+    library_dir=LIBRARY_DIR,
+    copy_to_library=COPY_TO_LIBRARY,
+    delete_staging_after_copy=DELETE_STAGING_AFTER_COPY,
+    copy_existing=COPY_EXISTING,
+):
     url = song["url"]
     artist = song["artist"]
     album = song["album"]
     track = song["title"]
 
-    target = os.path.join(
-        output_dir,
-        safe_filename(artist),
-        safe_filename(album),
-        safe_filename(track),
-    )
-    mp3_path = target + ".mp3"
+    staged_path = _track_path(staging_dir, song)
+    existing = already_downloaded(song, staging_dir, library_dir)
 
-    if os.path.exists(mp3_path):
-        if not has_core_tags(mp3_path):
-            write_tags(mp3_path, song, fetch_cover(song.get("cover_url")))
+    if existing:
+        if not has_core_tags(str(existing)):
+            write_tags(str(existing), song, fetch_cover(song.get("cover_url")))
             logger.info(f"Tagged existing: {track}")
         else:
             logger.debug(f"Skipped (exists): {track}")
-        mark_track_downloaded(artist, album, track, mp3_path)
+
+        final_path = existing
+
+        if staged_path.is_file():
+            final_path = _publish_track(
+                staged_path,
+                staging_dir,
+                library_dir,
+                copy_to_library,
+                delete_staging_after_copy,
+                copy_existing,
+            )
+
+        mark_track_downloaded(artist, album, track, str(final_path))
         return
+
+    staged_path.parent.mkdir(parents=True, exist_ok=True)
 
     ydl_opts = {
         "format": "bestaudio/best",
-        "outtmpl": target + ".%(ext)s",
+        "outtmpl": str(staged_path.with_suffix("")) + ".%(ext)s",
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
@@ -290,20 +404,44 @@ def download_audio(song, output_dir):
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         ydl.download([url])
 
-    if not os.path.exists(mp3_path):
-        raise FileNotFoundError(f"MP3 was not created: {mp3_path}")
+    if not staged_path.is_file():
+        raise FileNotFoundError(f"MP3 was not created: {staged_path}")
 
-    write_tags(mp3_path, song, fetch_cover(song.get("cover_url")))
-    mark_track_downloaded(artist, album, track, mp3_path)
+    write_tags(str(staged_path), song, fetch_cover(song.get("cover_url")))
+
+    final_path = _publish_track(
+        staged_path,
+        staging_dir,
+        library_dir,
+        copy_to_library,
+        delete_staging_after_copy,
+        copy_existing,
+    )
+
+    mark_track_downloaded(artist, album, track, str(final_path))
     logger.info(f"Downloaded: {track}")
 
 
-def safe_download(song, output_dir):
+def safe_download(
+    song,
+    staging_dir,
+    library_dir=LIBRARY_DIR,
+    copy_to_library=COPY_TO_LIBRARY,
+    delete_staging_after_copy=DELETE_STAGING_AFTER_COPY,
+    copy_existing=COPY_EXISTING,
+):
     track = song["title"]
 
     for attempt in range(1, 4):
         try:
-            download_audio(song, output_dir)
+            download_audio(
+                song,
+                staging_dir,
+                library_dir=library_dir,
+                copy_to_library=copy_to_library,
+                delete_staging_after_copy=delete_staging_after_copy,
+                copy_existing=copy_existing,
+            )
             return
         except Exception as e:
             logger.warning(f"Attempt {attempt}/3 failed for {track}: {e}")
@@ -313,10 +451,105 @@ def safe_download(song, output_dir):
     logger.error(f"Failed permanently: {track} : {song['url']}")
 
 
-def download_many(songs, output_dir=str(STAGING_DIR)):
+def sync_library(staging_dir, library_dir, copy_existing=COPY_EXISTING):
+    """Copy every staged MP3 into the library, preserving the folder structure."""
+    stats = {"copied": 0, "skipped": 0, "errors": 0}
+    staging_root = Path(staging_dir).expanduser().resolve()
+    library_root = Path(library_dir).expanduser().resolve()
+
+    if staging_root == library_root:
+        logger.warning("Staging and library are the same directory; nothing to sync.")
+        return stats
+
+    if not staging_root.is_dir():
+        logger.warning(f"Staging directory does not exist: {staging_root}")
+        return stats
+
+    for dirpath, dirnames, filenames in os.walk(staging_root):
+        dirnames.sort()
+
+        for name in sorted(filenames):
+            if not name.lower().endswith(".mp3"):
+                continue
+
+            source = Path(dirpath) / name
+            destination = library_root / source.relative_to(staging_root)
+
+            try:
+                if _copy_atomic(source, destination, copy_existing):
+                    stats["copied"] += 1
+                else:
+                    stats["skipped"] += 1
+            except Exception as e:
+                stats["errors"] += 1
+                logger.warning(f"Library sync failed for {destination}: {e}")
+
+    logger.info(
+        "Library sync: %d copied, %d skipped, %d errors",
+        stats["copied"],
+        stats["skipped"],
+        stats["errors"],
+    )
+
+    return stats
+
+
+def download_many(
+    songs,
+    staging_dir=str(STAGING_DIR),
+    library_dir=LIBRARY_DIR,
+    copy_to_library=COPY_TO_LIBRARY,
+    delete_staging_after_copy=DELETE_STAGING_AFTER_COPY,
+    copy_existing=COPY_EXISTING,
+):
     if not songs:
         logger.info("Nothing to download.")
         return
 
+    task = partial(
+        safe_download,
+        staging_dir=staging_dir,
+        library_dir=library_dir,
+        copy_to_library=copy_to_library,
+        delete_staging_after_copy=delete_staging_after_copy,
+        copy_existing=copy_existing,
+    )
+
     with ThreadPoolExecutor(max_workers=5) as executor:
-        list(executor.map(partial(safe_download, output_dir=output_dir), songs))
+        list(executor.map(task, songs))
+
+
+if __name__ == "__main__":
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        staging = Path(tmp) / "staging"
+        library = Path(tmp) / "library"
+        song = {"artist": "Self Check", "album": "Copy", "title": "Track", "url": ""}
+
+        source = _track_path(staging, song)
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"staged")
+
+        assert already_downloaded(song, staging, library) == source
+        assert sync_library(staging, library, "skip") == {
+            "copied": 1, "skipped": 0, "errors": 0,
+        }
+
+        destination = _track_path(library, song)
+        assert destination.read_bytes() == b"staged"
+        assert not list(Path(tmp).rglob("*.tmp"))
+
+        source.write_bytes(b"updated")
+        assert sync_library(staging, library, "skip") == {
+            "copied": 0, "skipped": 1, "errors": 0,
+        }
+        assert destination.read_bytes() == b"staged"
+
+        assert sync_library(staging, library, "overwrite") == {
+            "copied": 1, "skipped": 0, "errors": 0,
+        }
+        assert destination.read_bytes() == b"updated"
+        assert not list(Path(tmp).rglob("*.tmp"))
+
+        print("music copy self-check OK")
