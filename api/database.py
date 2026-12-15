@@ -5,11 +5,11 @@ import threading
 import time
 from pathlib import Path
 
+from config import DB_PATH
 from logger import get_logger
 
 logger = get_logger(__name__)
 
-DB_PATH = Path(__file__).resolve().parent.parent / "library.db"
 _lock = threading.Lock()
 
 

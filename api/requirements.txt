@@ -3,6 +3,7 @@ fastapi
 imageio-ffmpeg
 musicbrainzngs
 mutagen
+tomli; python_version < "3.11"
 uvicorn[standard]
 yt-dlp
 ytmusicapi

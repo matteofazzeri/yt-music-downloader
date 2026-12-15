@@ -17,6 +17,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
+from config import (
+    CORS_ORIGINS,
+    LIBRARY_DIR,
+    LIBRARY_ROOT,
+    SERVER_HOST,
+    SERVER_PORT,
+    STAGING_DIR,
+)
 from database import (
     add_favorite,
     get_album_metadata,
@@ -33,33 +41,13 @@ API_DIR = Path(__file__).resolve().parent
 
 logger = get_logger(__name__)
 
-
-def default_downloads():
-    if getattr(sys, "frozen", False):
-        return os.path.join(os.path.expanduser("~"), "Music", "LinkThatArtist")
-    return "downloads"
-
-
-DOWNLOAD_ROOT = Path(
-    os.environ.get("LTA_DOWNLOAD_ROOT", default_downloads())
-).expanduser().resolve()
-
-DEFAULT_CORS_ORIGINS = ",".join((
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:4173",
-    "http://127.0.0.1:4173",
-))
-CORS_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get("LTA_CORS_ORIGINS", DEFAULT_CORS_ORIGINS).split(",")
-    if origin.strip()
-]
+STAGING_ROOT = STAGING_DIR
 
 
 @asynccontextmanager
 async def lifespan(app):
-    DOWNLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+    STAGING_ROOT.mkdir(parents=True, exist_ok=True)
+    LIBRARY_ROOT.mkdir(parents=True, exist_ok=True)
     init_db()
     yield
 
@@ -102,11 +90,17 @@ _worker_started = False
 
 
 def configure_library(path):
-    global DOWNLOAD_ROOT
+    global LIBRARY_ROOT, STAGING_ROOT
 
-    DOWNLOAD_ROOT = Path(path).expanduser().resolve()
-    os.environ["LTA_DOWNLOAD_ROOT"] = str(DOWNLOAD_ROOT)
-    DOWNLOAD_ROOT.mkdir(parents=True, exist_ok=True)
+    STAGING_ROOT = Path(path).expanduser().resolve()
+    os.environ["LTA_STAGING_DIR"] = str(STAGING_ROOT)
+    # Legacy alias, still honored when uvicorn reloads the app in a child process.
+    os.environ["LTA_DOWNLOAD_ROOT"] = str(STAGING_ROOT)
+
+    if LIBRARY_DIR is None:
+        LIBRARY_ROOT = STAGING_ROOT
+
+    STAGING_ROOT.mkdir(parents=True, exist_ok=True)
 
 
 def _job_json(job, include_log=True):
@@ -155,7 +149,7 @@ def _worker_loop():
                     _run_download(
                         job["mode"],
                         job["target"],
-                        str(DOWNLOAD_ROOT),
+                        str(STAGING_ROOT),
                         job.get("tracks"),
                     )
                 state = "done"
@@ -187,7 +181,7 @@ def _enqueue_job(job_id):
 
 @app.get("/api/library")
 def library():
-    tracks = scan_library(str(DOWNLOAD_ROOT))
+    tracks = scan_library(str(LIBRARY_ROOT))
     albums = get_album_metadata()
     favorites = set(get_favorites())
 
@@ -211,7 +205,7 @@ def library():
     return {
         "tracks": tracks,
         "count": len(tracks),
-        "root": str(DOWNLOAD_ROOT),
+        "root": str(LIBRARY_ROOT),
     }
 
 
@@ -241,7 +235,7 @@ def unfavorite(track_id: str):
 
 @app.get("/api/stream/{relpath:path}")
 def stream(relpath: str):
-    path = _media_path(DOWNLOAD_ROOT, relpath)
+    path = _media_path(LIBRARY_ROOT, relpath)
 
     if path is None or path.suffix.lower() != ".mp3" or not path.is_file():
         raise HTTPException(status_code=404, detail="Track not found")
@@ -251,7 +245,7 @@ def stream(relpath: str):
 
 @app.get("/api/cover")
 def cover(track: str = ""):
-    path = _media_path(DOWNLOAD_ROOT, track)
+    path = _media_path(LIBRARY_ROOT, track)
 
     if path is None:
         raise HTTPException(status_code=404, detail="Cover not found")
@@ -387,9 +381,12 @@ def jobs():
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Run the LinkThatArtist REST API.")
-    parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
-    parser.add_argument("-o", "--downloads", default=default_downloads(), help="Library directory")
+    parser.add_argument("--host", default=SERVER_HOST, help="Bind address (default: %(default)s)")
+    parser.add_argument("--port", type=int, default=SERVER_PORT, help="Port (default: %(default)s)")
+    parser.add_argument(
+        "-o", "--downloads", default=None,
+        help=f"Staging directory, overriding config (default: {STAGING_DIR})",
+    )
     parser.add_argument("--reload", action="store_true", help="Reload on code changes (development)")
     return parser.parse_args()
 
@@ -401,10 +398,12 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     args = parse_args()
-    configure_library(args.downloads)
+    if args.downloads:
+        configure_library(args.downloads)
 
     logger.info(
-        f"LinkThatArtist API: http://{args.host}:{args.port}  (library: {DOWNLOAD_ROOT})"
+        f"LinkThatArtist API: http://{args.host}:{args.port}  "
+        f"(staging: {STAGING_ROOT}, library: {LIBRARY_ROOT})"
     )
 
     if args.reload:

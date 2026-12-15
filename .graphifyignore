@@ -1,0 +1,10 @@
+# Vendored skill assets, not part of the app code graph.
+.opencode/
+
+# Generated or local-only trees.
+downloads/
+logs/
+library.db
+frontend/dist/
+node_modules/
+__pycache__/

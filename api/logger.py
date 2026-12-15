@@ -3,13 +3,12 @@
 import logging
 import logging.handlers
 import os
-from pathlib import Path
 
-API_DIR = Path(__file__).resolve().parent
-LOG_DIR = API_DIR.parent / "logs"
-LOG_DIR.mkdir(exist_ok=True)
+from config import LOGS_DIR
 
-LOG_FILE = LOG_DIR / "app.log"
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
+
+LOG_FILE = LOGS_DIR / "app.log"
 MAX_BYTES = 5 * 1024 * 1024  # 5 MB
 BACKUP_COUNT = 3
 

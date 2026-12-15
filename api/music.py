@@ -7,6 +7,7 @@ import yt_dlp
 import musicbrainzngs
 from ytmusicapi import YTMusic
 
+from config import STAGING_DIR
 from database import mark_track_downloaded
 from logger import get_logger
 from stringEdit import *
@@ -312,7 +313,7 @@ def safe_download(song, output_dir):
     logger.error(f"Failed permanently: {track} : {song['url']}")
 
 
-def download_many(songs, output_dir="downloads"):
+def download_many(songs, output_dir=str(STAGING_DIR)):
     if not songs:
         logger.info("Nothing to download.")
         return

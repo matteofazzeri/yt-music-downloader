@@ -19,6 +19,17 @@ npm run dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies `/api` to the FastAPI backend on `127.0.0.1:8000`, so start the backend first. The SPA loads the library, plays tracks, and queues downloads; the list refreshes automatically when a download completes.
 
+## Configuration
+
+The backend reads `api/config.toml` when present; copy `api/config.example.toml` to create it, or point `LTA_CONFIG` at another file. Relative paths resolve from the repo root. Precedence is CLI flags > environment variables > file > defaults.
+
+- `[server]`: `host`, `port`, `cors_origins`.
+- `[paths]`: `staging_dir` (default `downloads/`), `library_dir` (empty means the staging directory), `db_path` (default `library.db`), `logs_dir` (default `logs/`).
+- `[library]`: `copy_to_library`, `delete_staging_after_copy`, `copy_existing` (`skip` or `overwrite`).
+- Environment overrides: `LTA_STAGING_DIR` (legacy alias `LTA_DOWNLOAD_ROOT`), `LTA_LIBRARY_DIR`, `LTA_DB_PATH`, `LTA_LOGS_DIR`, `LTA_COPY_TO_LIBRARY`, `LTA_CORS_ORIGINS`.
+
+`api/config.toml` is gitignored.
+
 ## API backend
 
 The backend scans the library, streams tracks with HTTP Range support, serves embedded covers, previews an artist's releases, and queues downloads by artist name, YouTube URL, or a selected list of tracks. Interactive docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
@@ -27,10 +38,10 @@ The backend scans the library, streams tracks with HTTP Range support, serves em
 - `GET /api/library` adds `favorited` (boolean) to every track, alongside `type`, `year`, and `cover_url`. `GET /api/favorites` lists liked track IDs; `POST` / `DELETE /api/favorites/{track_id}` add or remove one (idempotent).
 - `POST /api/download` with `{"mode": "selection", "tracks": [{"title": "...", "album": "...", "artist": "..."}]}` queues only those tracks.
 
-- `-o DIR` / `--downloads DIR` points at an existing library (default `downloads/` when running from source, `~/Music/LinkThatArtist` when packaged).
+- `-o DIR` / `--downloads DIR` overrides the staging directory (default from config: `downloads/` when running from source, `~/Music/LinkThatArtist` when packaged). The scanned library is `library_dir` from config, falling back to the staging directory.
 - `--host 0.0.0.0` exposes it on your LAN. There is no login, so keep it to trusted networks.
 - `--port 8000` changes the port; `--reload` enables auto-reload for development.
-- CORS allows the Vite dev/preview origins on ports 5173 and 4173. Override with `LTA_CORS_ORIGINS`. Run one worker process: jobs are kept in memory.
+- CORS allows the Vite dev/preview origins on ports 5173 and 4173; change them in `api/config.toml` or with `LTA_CORS_ORIGINS`. Run one worker process: jobs are kept in memory.
 
 ## Frontend
 
@@ -48,7 +59,7 @@ python api/main.py --artist "Eminem" --list
 
 - `--artist NAME` skips the YouTube title lookup and searches MusicBrainz directly.
 - `--list` prints YouTube links without downloading.
-- `-o DIR` changes the output directory (default `downloads`).
+- `-o DIR` changes the output directory (default `staging_dir` from config, `downloads` when unset).
 
 Files go to `<output>/<Artist>/<Album>/<Track>.mp3`, encoded at 320 kbps. Existing MP3s are skipped. Album release groups are downloaded normally; single-only tracks go to `<Artist>/Singles/`, and tracks already present on an album are skipped. EPs are skipped.
 

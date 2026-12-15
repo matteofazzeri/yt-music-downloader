@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 
+from config import STAGING_DIR
 from logger import get_logger, setup_logging
 from music import *
 from webscraping import get_video_title
@@ -18,7 +19,7 @@ def parse_args():
     parser.add_argument("url", nargs="?", default=DEFAULT_URL, help="YouTube music video URL")
     parser.add_argument("-a", "--artist", help="Artist name; skips the YouTube title lookup")
     parser.add_argument("-l", "--list", action="store_true", help="Print YouTube links without downloading")
-    parser.add_argument("-o", "--output", default="downloads", help="Output directory (default: downloads)")
+    parser.add_argument("-o", "--output", default=str(STAGING_DIR), help="Output directory (default: %(default)s)")
     return parser.parse_args()
 
 
@@ -51,7 +52,7 @@ def build_songs(albums, artist, list_only=False):
     return songs
 
 
-def download_artist(artist, output_dir="downloads", list_only=False):
+def download_artist(artist, output_dir=str(STAGING_DIR), list_only=False):
     albums, artist_name = Discography(artist)
     songs = build_songs(albums, artist_name, list_only)
 
@@ -61,7 +62,7 @@ def download_artist(artist, output_dir="downloads", list_only=False):
     return songs
 
 
-def download_from_url(url, output_dir="downloads", list_only=False):
+def download_from_url(url, output_dir=str(STAGING_DIR), list_only=False):
     name = get_video_title(url)
     if not name:
         raise LookupError("Could not read the YouTube video title.")
@@ -69,7 +70,7 @@ def download_from_url(url, output_dir="downloads", list_only=False):
     return download_artist(name, output_dir, list_only)
 
 
-def download_selection(tracks, output_dir="downloads"):
+def download_selection(tracks, output_dir=str(STAGING_DIR)):
     songs = []
 
     for track in tracks:
