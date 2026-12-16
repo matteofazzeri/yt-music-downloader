@@ -30,11 +30,19 @@ from config import (
 )
 from database import (
     add_favorite,
+    add_track_to_playlist,
+    create_playlist,
+    delete_playlist,
     get_album_metadata,
     get_cached_artist,
     get_favorites,
+    get_playlist,
     init_db,
+    list_playlists,
     remove_favorite,
+    remove_track_from_playlist,
+    rename_playlist,
+    reorder_playlist,
     save_artist_to_db,
 )
 from library import JobLog, _media_path, _read_cover, scan_library
@@ -83,6 +91,18 @@ class DownloadRequest(BaseModel):
     mode: str = "artist"
     target: str = ""
     tracks: list[SelectionTrack] = []
+
+
+class PlaylistRequest(BaseModel):
+    name: str = ""
+
+
+class PlaylistTrackRequest(BaseModel):
+    track_id: str = ""
+
+
+class PlaylistOrderRequest(BaseModel):
+    track_ids: list[str] = []
 
 
 _jobs = {}
@@ -190,8 +210,7 @@ def _enqueue_job(job_id):
     _job_queue.put(job_id)
 
 
-@app.get("/api/library")
-def library():
+def _library_tracks():
     tracks = scan_library(str(LIBRARY_ROOT))
     albums = get_album_metadata()
     favorites = set(get_favorites())
@@ -213,6 +232,12 @@ def library():
             if track["has_cover"] else None
         )
 
+    return tracks
+
+
+@app.get("/api/library")
+def library():
+    tracks = _library_tracks()
     return {
         "tracks": tracks,
         "count": len(tracks),
@@ -242,6 +267,89 @@ def unfavorite(track_id: str):
 
     remove_favorite(track_id)
     return {"track_id": track_id, "favorited": False}
+
+
+@app.get("/api/playlists")
+def playlists():
+    return list_playlists()
+
+
+@app.post("/api/playlists")
+def new_playlist(payload: PlaylistRequest):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="name must not be empty.")
+
+    return create_playlist(name)
+
+
+@app.get("/api/playlists/{playlist_id}")
+def playlist_detail(playlist_id: int):
+    playlist = get_playlist(playlist_id)
+    if not playlist:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+
+    tracks_by_id = {track["id"]: track for track in _library_tracks()}
+    tracks = [
+        tracks_by_id[track_id]
+        for track_id in playlist["track_ids"]
+        if track_id in tracks_by_id
+    ]
+    return {"id": playlist["id"], "name": playlist["name"], "tracks": tracks}
+
+
+@app.patch("/api/playlists/{playlist_id}")
+def update_playlist(playlist_id: int, payload: PlaylistRequest):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="name must not be empty.")
+
+    playlist = rename_playlist(playlist_id, name)
+    if not playlist:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    return playlist
+
+
+@app.delete("/api/playlists/{playlist_id}")
+def remove_playlist(playlist_id: int):
+    if not delete_playlist(playlist_id):
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    return {"id": playlist_id, "deleted": True}
+
+
+@app.post("/api/playlists/{playlist_id}/tracks")
+def add_playlist_track(playlist_id: int, payload: PlaylistTrackRequest):
+    track_id = payload.track_id
+    if not track_id.strip():
+        raise HTTPException(status_code=400, detail="track_id must not be empty.")
+
+    added = add_track_to_playlist(playlist_id, track_id)
+    if added is None:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    return {"playlist_id": playlist_id, "track_id": track_id, "added": added}
+
+
+@app.delete("/api/playlists/{playlist_id}/tracks/{track_id:path}")
+def remove_playlist_track(playlist_id: int, track_id: str):
+    if not track_id.strip():
+        raise HTTPException(status_code=400, detail="track_id must not be empty.")
+
+    removed = remove_track_from_playlist(playlist_id, track_id)
+    if removed is None:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    return {"playlist_id": playlist_id, "track_id": track_id, "removed": removed}
+
+
+@app.put("/api/playlists/{playlist_id}/order")
+def reorder_playlist_tracks(playlist_id: int, payload: PlaylistOrderRequest):
+    try:
+        ordered = reorder_playlist(playlist_id, payload.track_ids)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    if ordered is None:
+        raise HTTPException(status_code=404, detail="Playlist not found")
+    return {"playlist_id": playlist_id, "track_ids": ordered}
 
 
 @app.get("/api/stream/{relpath:path}")

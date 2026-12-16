@@ -88,21 +88,22 @@ Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
 
 Obiettivo: Permettere all'utente di creare raccolte musicali personalizzate (es. "Musica per lavorare", "Best of 2000s").
 
-- [ ] **Database (Backend)**:
-  - Aggiungere la tabella `playlists`: `id`, `name`, `created_at`, `cover_url` (opzionale).
-  - Aggiungere la tabella `playlist_tracks`: `playlist_id`, `track_id`, `position` (intero per mantenere l'ordine).
-- [ ] **API (Backend)**:
+- [X] **Database (Backend)**:
+  - Aggiungere la tabella `playlists`: `id`, `name`, `created_at`.
+  - Aggiungere la tabella `playlist_tracks`: `playlist_id`, `track_id`, `position` (intero per mantenere l'ordine), indice su `(playlist_id, position)`.
+- [X] **API (Backend)**:
   - `GET /api/playlists`: Restituisce la lista di tutte le playlist.
   - `POST /api/playlists`: Crea una nuova playlist.
-  - `GET /api/playlists/{id}`: Restituisce i dettagli e le tracce di una playlist.
-  - `POST /api/playlists/{id}/tracks`: Aggiunge una traccia alla playlist (calcolando la posizione finale).
-  - `DELETE /api/playlists/{id}/tracks/{track_id}`: Rimuove una traccia.
-  - `PUT /api/playlists/{id}/reorder`: (Opzionale) Accetta un array di ID per riordinare le tracce.
-- [ ] **UI (Frontend)**:
-  - **Sidebar**: Aggiungere una sezione "Playlists" che elenca le playlist dell'utente.
-  - **Aggiunta rapida**: Aggiungere un'icona (es. `+` o tre puntini) accanto a ogni canzone (in Library, SearchView, AlbumView) che apre un menu a tendina per "Aggiungi a playlist".
-  - **Vista Playlist**: Un componente simile ad `AlbumView` ma per le tracce della playlist, con l'opzione per rimuovere le canzoni.
-  - **Creazione**: Un pulsante "Create Playlist" nella sidebar o una modale in stile Spotify.
+  - `GET /api/playlists/{id}`: Restituisce i dettagli e le tracce di una playlist risolte contro la libreria (le tracce non più presenti vengono saltate).
+  - `POST /api/playlists/{id}/tracks`: Aggiunge una traccia alla playlist (calcolando la posizione finale, idempotente).
+  - `DELETE /api/playlists/{id}/tracks/{track_id}`: Rimuove una traccia e compatta le posizioni.
+  - `PUT /api/playlists/{id}/order`: Accetta un array di ID per riordinare le tracce e valida che siano gli stessi.
+  - `PATCH` / `DELETE /api/playlists/{id}`: Rinomina o elimina una playlist.
+- [X] **UI (Frontend)**:
+  - **Sidebar**: Aggiungere una sezione "Playlists" con "New playlist" e l'elenco dell'utente.
+  - **Aggiunta rapida**: Aggiungere un'icona accanto a ogni canzone (in Library, Liked Songs, SearchView, AlbumView) che apre un menu con le playlist esistenti + "New playlist".
+  - **Vista Playlist**: Un componente simile ad `AlbumView` ma per le tracce della playlist, con Play/Shuffle, rinomina, cuore, rimozione e riordino con frecce ↑/↓.
+  - **Creazione**: Un pulsante "New playlist" nella sidebar con prompt per il nome.
 
 ## 🏠 Fase 7: Home Page Dinamica e Statistiche d'Ascolto (Full-Stack)
 

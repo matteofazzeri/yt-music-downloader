@@ -5,6 +5,7 @@ import ArtistsView from './components/ArtistsView.vue'
 import DownloadForm from './components/DownloadForm.vue'
 import Library from './components/Library.vue'
 import Player from './components/Player.vue'
+import PlaylistView from './components/PlaylistView.vue'
 import QueuePanel from './components/QueuePanel.vue'
 import SearchView from './components/SearchView.vue'
 import { nextIndex, previousIndex, shuffleWithFirst } from './queue.js'
@@ -16,6 +17,9 @@ const error = ref('')
 const currentView = ref('home')
 const selectedArtist = ref(null)
 const selectedAlbum = ref(null)
+const playlists = ref([])
+const selectedPlaylistId = ref(null)
+const selectedPlaylist = ref(null)
 
 const searchQuery = ref('')
 const viewBeforeSearch = ref('home')
@@ -51,6 +55,7 @@ const albumTracks = computed(() => {
 })
 
 const likedTracks = computed(() => tracks.value.filter((track) => track.favorited))
+const playlistTracks = computed(() => selectedPlaylist.value?.tracks ?? [])
 
 const searchResults = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
@@ -107,13 +112,219 @@ async function loadLibrary() {
   }
 }
 
+async function requestJson(url, options) {
+  const response = await fetch(url, options)
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`
+    try {
+      const data = await response.json()
+      if (data.detail) detail = data.detail
+    } catch {}
+    throw new Error(detail)
+  }
+  return response.json()
+}
+
+async function loadPlaylists() {
+  try {
+    const response = await fetch('/api/playlists')
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    playlists.value = await response.json()
+  } catch (err) {
+    console.error('Could not load playlists:', err)
+  }
+}
+
+function promptPlaylistName(message, initial = '') {
+  const value = window.prompt(message, initial)
+  if (value === null) return null
+  const name = value.trim()
+  return name || null
+}
+
+async function createPlaylist() {
+  const name = promptPlaylistName('Playlist name')
+  if (!name) return
+
+  try {
+    const playlist = await requestJson('/api/playlists', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    })
+    await loadPlaylists()
+    await showPlaylist(playlist.id)
+  } catch (err) {
+    window.alert(`Could not create playlist: ${err.message}`)
+  }
+}
+
+async function showPlaylist(id) {
+  clearSearch()
+  currentView.value = 'playlist'
+  selectedArtist.value = null
+  selectedAlbum.value = null
+  selectedPlaylistId.value = id
+  selectedPlaylist.value = null
+
+  try {
+    const data = await requestJson(`/api/playlists/${id}`)
+    if (selectedPlaylistId.value === id && currentView.value === 'playlist') {
+      selectedPlaylist.value = data
+    }
+  } catch (err) {
+    if (selectedPlaylistId.value !== id) return
+    selectedPlaylistId.value = null
+    window.alert(`Could not open playlist: ${err.message}`)
+    await loadPlaylists()
+    showHome()
+  }
+}
+
+async function refreshPlaylist(id) {
+  try {
+    const data = await requestJson(`/api/playlists/${id}`)
+    if (selectedPlaylistId.value === id && currentView.value === 'playlist') {
+      selectedPlaylist.value = data
+    }
+  } catch (err) {
+    console.error(`Could not refresh playlist ${id}:`, err)
+  }
+}
+
+async function renamePlaylist() {
+  const playlist = selectedPlaylist.value
+  if (!playlist) return
+
+  const name = promptPlaylistName('Playlist name', playlist.name)
+  if (!name || name === playlist.name) return
+
+  try {
+    const updated = await requestJson(`/api/playlists/${playlist.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    })
+    if (selectedPlaylistId.value === playlist.id) {
+      selectedPlaylist.value = { ...selectedPlaylist.value, name: updated.name }
+    }
+    await loadPlaylists()
+  } catch (err) {
+    window.alert(`Could not rename playlist: ${err.message}`)
+  }
+}
+
+async function addTrackToPlaylist({ trackId, playlistId }) {
+  try {
+    await requestJson(`/api/playlists/${playlistId}/tracks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track_id: trackId }),
+    })
+    await loadPlaylists()
+    if (selectedPlaylistId.value === playlistId && currentView.value === 'playlist') {
+      await refreshPlaylist(playlistId)
+    }
+  } catch (err) {
+    window.alert(`Could not add track to playlist: ${err.message}`)
+  }
+}
+
+async function addTrackToNewPlaylist(trackId) {
+  const name = promptPlaylistName('Playlist name')
+  if (!name) return
+
+  try {
+    const playlist = await requestJson('/api/playlists', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    })
+    await requestJson(`/api/playlists/${playlist.id}/tracks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track_id: trackId }),
+    })
+    await loadPlaylists()
+    if (selectedPlaylistId.value === playlist.id && currentView.value === 'playlist') {
+      await refreshPlaylist(playlist.id)
+    }
+  } catch (err) {
+    window.alert(`Could not add track to new playlist: ${err.message}`)
+    await loadPlaylists()
+  }
+}
+
+async function removePlaylistTrack(track) {
+  const playlist = selectedPlaylist.value
+  if (!playlist) return
+
+  try {
+    await requestJson(
+      `/api/playlists/${playlist.id}/tracks/${encodeURIComponent(track.id)}`,
+      { method: 'DELETE' },
+    )
+    if (selectedPlaylist.value?.id === playlist.id) {
+      selectedPlaylist.value = {
+        ...selectedPlaylist.value,
+        tracks: selectedPlaylist.value.tracks.filter((item) => item.id !== track.id),
+      }
+    }
+    await loadPlaylists()
+  } catch (err) {
+    window.alert(`Could not remove track from playlist: ${err.message}`)
+  }
+}
+
+async function movePlaylistTrack(index, offset) {
+  const playlist = selectedPlaylist.value
+  const tracks = playlist?.tracks
+  if (!tracks) return
+
+  const target = index + offset
+  if (index < 0 || index >= tracks.length || target < 0 || target >= tracks.length) return
+
+  const previous = [...tracks]
+  ;[tracks[index], tracks[target]] = [tracks[target], tracks[index]]
+
+  try {
+    await requestJson(`/api/playlists/${playlist.id}/order`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track_ids: tracks.map((track) => track.id) }),
+    })
+  } catch (err) {
+    if (selectedPlaylist.value?.id === playlist.id) {
+      selectedPlaylist.value = { ...selectedPlaylist.value, tracks: previous }
+    }
+    window.alert(`Could not reorder playlist: ${err.message}`)
+  }
+}
+
+function playPlaylistTrack(track) {
+  playAt(playlistTracks.value, track)
+}
+
+function playPlaylist() {
+  if (playlistTracks.value.length) playAt(playlistTracks.value, playlistTracks.value[0])
+}
+
+function shufflePlaylist() {
+  if (playlistTracks.value.length) {
+    shuffle.value = true
+    playAt(playlistTracks.value, playlistTracks.value[0])
+  }
+}
+
 function playAt(queue, track) {
   const list = shuffle.value ? shuffleWithFirst(queue, track.id) : [...queue]
   const index = list.findIndex((item) => item.id === track.id)
   if (index === -1) return
 
+  const sameTrack = currentTrack.value?.id === track.id
   playQueue.value = list
   currentIndex.value = index
+  if (sameTrack) nextTick(() => player.value?.play())
 }
 
 function playTrack(track) {
@@ -303,7 +514,10 @@ function onTrackEnded() {
   }
 }
 
-onMounted(loadLibrary)
+onMounted(() => {
+  loadLibrary()
+  loadPlaylists()
+})
 </script>
 
 <template>
@@ -348,25 +562,67 @@ onMounted(loadLibrary)
           </button>
         </nav>
 
-        <div class="min-h-0 flex-1 overflow-y-auto rounded-lg bg-panel/60 p-3">
-          <p class="px-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Your artists</p>
-          <p v-if="!artistNames.length" class="mt-3 px-1 text-sm text-muted">No artists yet.</p>
-          <div v-else class="mt-2 space-y-0.5">
-            <button
-              v-for="name in artistNames"
-              :key="name"
-              type="button"
-              class="w-full truncate rounded-md px-2 py-1.5 text-left text-sm transition"
-              :class="
-                selectedArtist === name
-                  ? 'bg-white/10 text-white'
-                  : 'text-muted hover:bg-white/5 hover:text-white'
-              "
-              @click="selectArtist(name)"
-            >
-              {{ name }}
-            </button>
-          </div>
+        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto">
+          <section class="rounded-lg bg-panel/60 p-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="px-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Playlists</p>
+              <button
+                type="button"
+                class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                aria-label="New playlist"
+                @click="createPlaylist"
+              >
+                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
+                  <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z" />
+                </svg>
+                New playlist
+              </button>
+            </div>
+            <p v-if="!playlists.length" class="mt-2 px-1 text-xs text-muted">No playlists yet.</p>
+            <div v-else class="mt-2 space-y-0.5">
+              <button
+                v-for="playlist in playlists"
+                :key="playlist.id"
+                type="button"
+                class="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                :class="
+                  currentView === 'playlist' && selectedPlaylistId === playlist.id
+                    ? 'bg-white/10 text-white'
+                    : 'text-muted hover:bg-white/5 hover:text-white'
+                "
+                :aria-current="
+                  currentView === 'playlist' && selectedPlaylistId === playlist.id
+                    ? 'page'
+                    : undefined
+                "
+                @click="showPlaylist(playlist.id)"
+              >
+                <span class="truncate">{{ playlist.name }}</span>
+                <span class="shrink-0 text-[11px] tabular-nums text-muted">{{ playlist.track_count }}</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="rounded-lg bg-panel/60 p-3">
+            <p class="px-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Your artists</p>
+            <p v-if="!artistNames.length" class="mt-3 px-1 text-sm text-muted">No artists yet.</p>
+            <div v-else class="mt-2 space-y-0.5">
+              <button
+                v-for="name in artistNames"
+                :key="name"
+                type="button"
+                class="w-full truncate rounded-md px-2 py-1.5 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                :class="
+                  selectedArtist === name
+                    ? 'bg-white/10 text-white'
+                    : 'text-muted hover:bg-white/5 hover:text-white'
+                "
+                @click="selectArtist(name)"
+              >
+                {{ name }}
+              </button>
+            </div>
+          </section>
         </div>
 
         <DownloadForm
@@ -394,12 +650,16 @@ onMounted(loadLibrary)
             <Library
               v-if="currentView === 'home'"
               :tracks="tracks"
+              :playlists="playlists"
               :current-track="currentTrack"
               @select-track="playTrack"
+              @add-to-playlist="addTrackToPlaylist"
+              @new-playlist="addTrackToNewPlaylist"
             />
             <Library
               v-else-if="currentView === 'liked'"
               :tracks="likedTracks"
+              :playlists="playlists"
               :current-track="currentTrack"
               :show-actions="true"
               :shuffle="shuffle"
@@ -409,6 +669,8 @@ onMounted(loadLibrary)
               @select-track="playLiked"
               @play-all="playAllLiked"
               @shuffle-all="shuffleLiked"
+              @add-to-playlist="addTrackToPlaylist"
+              @new-playlist="addTrackToNewPlaylist"
             />
             <ArtistsView
               v-else-if="currentView === 'artists'"
@@ -425,22 +687,43 @@ onMounted(loadLibrary)
               v-else-if="currentView === 'search'"
               :query="searchQuery"
               :results="searchResults"
+              :playlists="playlists"
               :current-track="currentTrack"
               @select-artist="selectArtist"
               @select-album="openSearchAlbum"
               @select-track="playSearchTrack"
+              @add-to-playlist="addTrackToPlaylist"
+              @new-playlist="addTrackToNewPlaylist"
             />
+            <template v-else-if="currentView === 'playlist'">
+              <PlaylistView
+                v-if="selectedPlaylist"
+                :playlist="selectedPlaylist"
+                :current-track="currentTrack"
+                :shuffle="shuffle"
+                @select-track="playPlaylistTrack"
+                @play-playlist="playPlaylist"
+                @shuffle-playlist="shufflePlaylist"
+                @rename="renamePlaylist"
+                @remove-track="removePlaylistTrack"
+                @move-track="movePlaylistTrack"
+              />
+              <p v-else class="text-sm text-muted">Loading…</p>
+            </template>
             <AlbumView
               v-else
               :artist="selectedArtist"
               :album="selectedAlbum"
               :tracks="albumTracks"
+              :playlists="playlists"
               :current-track="currentTrack"
               :shuffle="shuffle"
               @back="backToAlbums"
               @select-track="playAlbumTrack"
               @play-album="playAlbum"
               @shuffle-album="shuffleAlbum"
+              @add-to-playlist="addTrackToPlaylist"
+              @new-playlist="addTrackToNewPlaylist"
             />
           </template>
         </div>

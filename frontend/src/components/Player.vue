@@ -237,7 +237,7 @@ function focusQueueToggle() {
   queueButton.value?.focus()
 }
 
-defineExpose({ replay, focusQueueToggle })
+defineExpose({ replay, focusQueueToggle, play: () => playAudio(audio.value) })
 </script>
 
 <template>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import AddToPlaylistButton from './AddToPlaylistButton.vue'
 import FavoriteButton from './FavoriteButton.vue'
 import { formatTime } from '../format.js'
 
@@ -9,10 +10,17 @@ const props = defineProps({
     type: Object,
     default: () => ({ artists: [], albums: [], tracks: [] }),
   },
+  playlists: { type: Array, default: () => [] },
   currentTrack: { type: Object, default: null },
 })
 
-const emit = defineEmits(['select-artist', 'select-album', 'select-track'])
+const emit = defineEmits([
+  'select-artist',
+  'select-album',
+  'select-track',
+  'add-to-playlist',
+  'new-playlist',
+])
 
 function isCurrent(track) {
   return track.id === props.currentTrack?.id
@@ -130,6 +138,12 @@ function onCoverError(event, item) {
                   {{ formatTime(track.duration) }}
                 </span>
               </button>
+              <AddToPlaylistButton
+                :track="track"
+                :playlists="playlists"
+                @add="emit('add-to-playlist', $event)"
+                @create="emit('new-playlist', $event)"
+              />
               <FavoriteButton :track="track" />
             </div>
           </li>

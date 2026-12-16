@@ -1,9 +1,11 @@
 <script setup>
+import AddToPlaylistButton from './AddToPlaylistButton.vue'
 import FavoriteButton from './FavoriteButton.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
   tracks: { type: Array, default: () => [] },
+  playlists: { type: Array, default: () => [] },
   currentTrack: { type: Object, default: null },
   eyebrow: { type: String, default: 'Your library' },
   heading: { type: String, default: 'All your music' },
@@ -12,7 +14,13 @@ const props = defineProps({
   shuffle: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select-track', 'play-all', 'shuffle-all'])
+const emit = defineEmits([
+  'select-track',
+  'play-all',
+  'shuffle-all',
+  'add-to-playlist',
+  'new-playlist',
+])
 
 function isCurrent(track) {
   return track.id === props.currentTrack?.id
@@ -95,6 +103,12 @@ function isCurrent(track) {
               {{ formatTime(track.duration) }}
             </span>
           </button>
+          <AddToPlaylistButton
+            :track="track"
+            :playlists="playlists"
+            @add="emit('add-to-playlist', $event)"
+            @create="emit('new-playlist', $event)"
+          />
           <FavoriteButton :track="track" />
         </div>
       </li>

@@ -17,6 +17,7 @@ def get_connection():
     """Open a connection usable from any thread."""
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
@@ -64,8 +65,28 @@ def init_db():
                     created_at INTEGER NOT NULL
                 )
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS playlists (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS playlist_tracks (
+                    playlist_id INTEGER NOT NULL,
+                    track_id TEXT NOT NULL,
+                    position INTEGER NOT NULL,
+                    PRIMARY KEY (playlist_id, track_id),
+                    FOREIGN KEY (playlist_id) REFERENCES playlists (id) ON DELETE CASCADE
+                )
+            """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_albums_artist ON albums (artist_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_album ON tracks (album_id)")
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_playlist_tracks_position "
+                "ON playlist_tracks (playlist_id, position)"
+            )
             conn.commit()
             logger.info("Database initialized at %s", DB_PATH)
         finally:
@@ -197,6 +218,229 @@ def is_favorite(track_id):
     finally:
         conn.close()
     return row is not None
+
+
+def list_playlists():
+    """Return all playlists with track counts."""
+    with _lock:
+        conn = get_connection()
+        try:
+            rows = conn.execute(
+                """SELECT playlists.id, playlists.name,
+                          COUNT(playlist_tracks.track_id) AS track_count
+                   FROM playlists
+                   LEFT JOIN playlist_tracks ON playlist_tracks.playlist_id = playlists.id
+                   GROUP BY playlists.id
+                   ORDER BY playlists.id"""
+            ).fetchall()
+        finally:
+            conn.close()
+
+    return [
+        {"id": row["id"], "name": row["name"], "track_count": row["track_count"]}
+        for row in rows
+    ]
+
+
+def create_playlist(name):
+    """Create a playlist and return its summary."""
+    now = int(time.time())
+
+    with _lock:
+        conn = get_connection()
+        try:
+            cursor = conn.execute(
+                "INSERT INTO playlists (name, created_at) VALUES (?, ?)",
+                (name, now),
+            )
+            conn.commit()
+            playlist_id = cursor.lastrowid
+        finally:
+            conn.close()
+
+    logger.info("Created playlist %s (%s)", name, playlist_id)
+    return {"id": playlist_id, "name": name, "track_count": 0}
+
+
+def rename_playlist(playlist_id, name):
+    """Rename a playlist, returning its summary or None when missing."""
+    with _lock:
+        conn = get_connection()
+        try:
+            exists = conn.execute(
+                "SELECT 1 FROM playlists WHERE id = ?", (playlist_id,)
+            ).fetchone()
+            if not exists:
+                return None
+
+            conn.execute(
+                "UPDATE playlists SET name = ? WHERE id = ?", (name, playlist_id)
+            )
+            track_count = conn.execute(
+                "SELECT COUNT(*) FROM playlist_tracks WHERE playlist_id = ?",
+                (playlist_id,),
+            ).fetchone()[0]
+            conn.commit()
+        finally:
+            conn.close()
+
+    return {"id": playlist_id, "name": name, "track_count": track_count}
+
+
+def delete_playlist(playlist_id):
+    """Delete a playlist and its tracks; return whether it existed."""
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute(
+                "DELETE FROM playlist_tracks WHERE playlist_id = ?", (playlist_id,)
+            )
+            deleted = (
+                conn.execute(
+                    "DELETE FROM playlists WHERE id = ?", (playlist_id,)
+                ).rowcount
+                > 0
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return deleted
+
+
+def get_playlist(playlist_id):
+    """Return a playlist with ordered track IDs, or None."""
+    with _lock:
+        conn = get_connection()
+        try:
+            playlist = conn.execute(
+                "SELECT id, name FROM playlists WHERE id = ?", (playlist_id,)
+            ).fetchone()
+            if not playlist:
+                return None
+
+            tracks = conn.execute(
+                """SELECT track_id FROM playlist_tracks
+                   WHERE playlist_id = ? ORDER BY position, rowid""",
+                (playlist_id,),
+            ).fetchall()
+        finally:
+            conn.close()
+
+    return {
+        "id": playlist["id"],
+        "name": playlist["name"],
+        "track_ids": [track["track_id"] for track in tracks],
+    }
+
+
+def add_track_to_playlist(playlist_id, track_id):
+    """Append a track; return True if added, False if present, None if missing."""
+    with _lock:
+        conn = get_connection()
+        try:
+            exists = conn.execute(
+                "SELECT 1 FROM playlists WHERE id = ?", (playlist_id,)
+            ).fetchone()
+            if not exists:
+                return None
+
+            present = conn.execute(
+                """SELECT 1 FROM playlist_tracks
+                   WHERE playlist_id = ? AND track_id = ?""",
+                (playlist_id, track_id),
+            ).fetchone()
+            if present:
+                return False
+
+            position = conn.execute(
+                """SELECT COALESCE(MAX(position) + 1, 0)
+                   FROM playlist_tracks WHERE playlist_id = ?""",
+                (playlist_id,),
+            ).fetchone()[0]
+            conn.execute(
+                """INSERT INTO playlist_tracks (playlist_id, track_id, position)
+                   VALUES (?, ?, ?)""",
+                (playlist_id, track_id, position),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return True
+
+
+def remove_track_from_playlist(playlist_id, track_id):
+    """Remove a track and compact positions; None if the playlist is missing."""
+    with _lock:
+        conn = get_connection()
+        try:
+            exists = conn.execute(
+                "SELECT 1 FROM playlists WHERE id = ?", (playlist_id,)
+            ).fetchone()
+            if not exists:
+                return None
+
+            removed = (
+                conn.execute(
+                    """DELETE FROM playlist_tracks
+                       WHERE playlist_id = ? AND track_id = ?""",
+                    (playlist_id, track_id),
+                ).rowcount
+                > 0
+            )
+
+            if removed:
+                rows = conn.execute(
+                    """SELECT track_id FROM playlist_tracks
+                       WHERE playlist_id = ? ORDER BY position, rowid""",
+                    (playlist_id,),
+                ).fetchall()
+                for position, row in enumerate(rows):
+                    conn.execute(
+                        """UPDATE playlist_tracks SET position = ?
+                           WHERE playlist_id = ? AND track_id = ?""",
+                        (position, playlist_id, row["track_id"]),
+                    )
+                conn.commit()
+        finally:
+            conn.close()
+
+    return removed
+
+
+def reorder_playlist(playlist_id, track_ids):
+    """Replace playlist order; require the exact same track IDs."""
+    with _lock:
+        conn = get_connection()
+        try:
+            exists = conn.execute(
+                "SELECT 1 FROM playlists WHERE id = ?", (playlist_id,)
+            ).fetchone()
+            if not exists:
+                return None
+
+            rows = conn.execute(
+                """SELECT track_id FROM playlist_tracks
+                   WHERE playlist_id = ? ORDER BY position, rowid""",
+                (playlist_id,),
+            ).fetchall()
+            current = [row["track_id"] for row in rows]
+
+            if len(track_ids) != len(set(track_ids)) or set(track_ids) != set(current):
+                raise ValueError("track_ids must match the playlist tracks exactly.")
+
+            for position, track_id in enumerate(track_ids):
+                conn.execute(
+                    """UPDATE playlist_tracks SET position = ?
+                       WHERE playlist_id = ? AND track_id = ?""",
+                    (position, playlist_id, track_id),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return list(track_ids)
 
 
 def save_artist_to_db(preview_data):
@@ -364,5 +608,73 @@ if __name__ == "__main__":
         assert get_favorites() == ["track-1"] and is_favorite("track-1")
         remove_favorite("track-1")
         assert get_favorites() == [] and not is_favorite("track-1")
+
+        assert list_playlists() == []
+        workout = create_playlist("Workout")
+        chill = create_playlist("Chill")
+        assert workout["name"] == "Workout" and workout["track_count"] == 0
+        assert list_playlists() == [
+            {"id": workout["id"], "name": "Workout", "track_count": 0},
+            {"id": chill["id"], "name": "Chill", "track_count": 0},
+        ]
+        assert get_playlist(workout["id"]) == {
+            "id": workout["id"],
+            "name": "Workout",
+            "track_ids": [],
+        }
+
+        assert add_track_to_playlist(workout["id"], "track-1") is True
+        assert add_track_to_playlist(workout["id"], "track-1") is False
+        assert add_track_to_playlist(workout["id"], "track-2") is True
+        assert add_track_to_playlist(99999, "track-1") is None
+        assert get_playlist(workout["id"])["track_ids"] == ["track-1", "track-2"]
+        assert list_playlists()[0]["track_count"] == 2
+
+        assert remove_track_from_playlist(workout["id"], "track-1") is True
+        assert remove_track_from_playlist(workout["id"], "track-1") is False
+        assert remove_track_from_playlist(99999, "track-1") is None
+        assert get_playlist(workout["id"])["track_ids"] == ["track-2"]
+        assert add_track_to_playlist(workout["id"], "track-3") is True
+        assert get_playlist(workout["id"])["track_ids"] == ["track-2", "track-3"]
+
+        reordered = reorder_playlist(workout["id"], ["track-3", "track-2"])
+        assert reordered == ["track-3", "track-2"]
+        assert get_playlist(workout["id"])["track_ids"] == ["track-3", "track-2"]
+        assert reorder_playlist(workout["id"], ["track-2", "track-3"]) == [
+            "track-2",
+            "track-3",
+        ]
+        for invalid_order in (
+            ["track-2"],
+            ["track-2", "track-2"],
+            ["track-2", "missing"],
+        ):
+            try:
+                reorder_playlist(workout["id"], invalid_order)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"expected ValueError for {invalid_order}")
+        assert reorder_playlist(99999, []) is None
+
+        assert rename_playlist(workout["id"], "Gym") == {
+            "id": workout["id"],
+            "name": "Gym",
+            "track_count": 2,
+        }
+        assert rename_playlist(99999, "Nope") is None
+        assert list_playlists()[0]["name"] == "Gym"
+
+        assert delete_playlist(chill["id"]) is True
+        assert delete_playlist(chill["id"]) is False
+        assert get_playlist(chill["id"]) is None
+        assert get_playlist(workout["id"])["track_ids"] == ["track-2", "track-3"]
+        conn = get_connection()
+        orphan_count = conn.execute(
+            "SELECT COUNT(*) FROM playlist_tracks WHERE playlist_id = ?",
+            (chill["id"],),
+        ).fetchone()[0]
+        conn.close()
+        assert orphan_count == 0
 
         print("database self-check OK")
