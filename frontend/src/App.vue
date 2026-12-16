@@ -8,6 +8,7 @@ import Player from './components/Player.vue'
 import PlaylistView from './components/PlaylistView.vue'
 import QueuePanel from './components/QueuePanel.vue'
 import SearchView from './components/SearchView.vue'
+import SongDetailDrawer from './components/SongDetailDrawer.vue'
 import { nextIndex, previousIndex, shuffleWithFirst } from './queue.js'
 
 const tracks = ref([])
@@ -24,9 +25,15 @@ const selectedPlaylist = ref(null)
 const searchQuery = ref('')
 const viewBeforeSearch = ref('home')
 
+function trackKey(track) {
+  return track?.track_key || track?.id
+}
+
 const playQueue = ref([])
 const currentIndex = ref(-1)
 const queueOpen = ref(false)
+const detailOpen = ref(false)
+const currentTime = ref(0)
 const shuffle = ref(false)
 const repeat = ref('off')
 const player = ref(null)
@@ -258,16 +265,19 @@ async function addTrackToNewPlaylist(trackId) {
 async function removePlaylistTrack(track) {
   const playlist = selectedPlaylist.value
   if (!playlist) return
+  const key = trackKey(track)
 
   try {
     await requestJson(
-      `/api/playlists/${playlist.id}/tracks/${encodeURIComponent(track.id)}`,
+      `/api/playlists/${playlist.id}/tracks/${encodeURIComponent(key)}`,
       { method: 'DELETE' },
     )
     if (selectedPlaylist.value?.id === playlist.id) {
       selectedPlaylist.value = {
         ...selectedPlaylist.value,
-        tracks: selectedPlaylist.value.tracks.filter((item) => item.id !== track.id),
+        tracks: selectedPlaylist.value.tracks.filter(
+          (item) => trackKey(item) !== key,
+        ),
       }
     }
     await loadPlaylists()
@@ -291,7 +301,7 @@ async function movePlaylistTrack(index, offset) {
     await requestJson(`/api/playlists/${playlist.id}/order`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ track_ids: tracks.map((track) => track.id) }),
+      body: JSON.stringify({ track_ids: tracks.map(trackKey) }),
     })
   } catch (err) {
     if (selectedPlaylist.value?.id === playlist.id) {
@@ -303,6 +313,7 @@ async function movePlaylistTrack(index, offset) {
 
 function playPlaylistTrack(track) {
   playAt(playlistTracks.value, track)
+  openDetail()
 }
 
 function playPlaylist() {
@@ -329,10 +340,12 @@ function playAt(queue, track) {
 
 function playTrack(track) {
   playAt(tracks.value, track)
+  openDetail()
 }
 
 function playAlbumTrack(track) {
   playAt(albumTracks.value, track)
+  openDetail()
 }
 
 function playAlbum(albumName) {
@@ -359,6 +372,7 @@ function playArtist(name) {
 
 function playLiked(track) {
   playAt(likedTracks.value, track)
+  openDetail()
 }
 
 function playAllLiked() {
@@ -398,6 +412,7 @@ function playSearchTrack(track) {
   playAt(searchResults.value.tracks, track)
   clearSearch()
   currentView.value = viewBeforeSearch.value
+  openDetail()
 }
 
 function showHome() {
@@ -456,12 +471,37 @@ function cycleRepeat() {
 
 function toggleQueue() {
   if (queueOpen.value) closeQueue()
-  else queueOpen.value = true
+  else {
+    queueOpen.value = true
+    detailOpen.value = false
+  }
 }
 
 function closeQueue() {
   queueOpen.value = false
   nextTick(() => player.value?.focusQueueToggle())
+}
+
+function openDetail() {
+  if (!currentTrack.value) return
+  detailOpen.value = true
+  queueOpen.value = false
+}
+
+function openDetailForCurrent() {
+  openDetail()
+}
+
+function closeDetail() {
+  detailOpen.value = false
+}
+
+function onTimeUpdate(seconds) {
+  currentTime.value = seconds
+}
+
+function seekTrack(seconds) {
+  player.value?.seekTo(seconds)
 }
 
 function selectQueueTrack(index) {
@@ -742,6 +782,8 @@ onMounted(() => {
       @previous="previous"
       @next="next"
       @ended="onTrackEnded"
+      @timeupdate="onTimeUpdate"
+      @open-detail="openDetailForCurrent"
       @toggle-shuffle="toggleShuffle"
       @cycle-repeat="cycleRepeat"
       @toggle-queue="toggleQueue"
@@ -755,6 +797,20 @@ onMounted(() => {
       @select="selectQueueTrack"
       @remove="removeQueueTrack"
       @move="moveQueueTrack"
+    />
+
+    <SongDetailDrawer
+      v-if="detailOpen && currentTrack"
+      :track="currentTrack"
+      :playlists="playlists"
+      :current-time="currentTime"
+      @close="closeDetail"
+      @seek="seekTrack"
+      @select-artist="selectArtist"
+      @select-album="openSearchAlbum"
+      @toggle-queue="toggleQueue"
+      @add-to-playlist="addTrackToPlaylist"
+      @new-playlist="addTrackToNewPlaylist"
     />
   </div>
 </template>

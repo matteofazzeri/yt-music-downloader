@@ -83,6 +83,7 @@ def scan_library(root):
 
             tracks.append({
                 "id": relpath,
+                "relpath": relpath,
                 "title": title,
                 "artist": artist,
                 "album": album,

@@ -36,17 +36,22 @@ from database import (
     get_album_metadata,
     get_cached_artist,
     get_favorites,
+    get_lyrics,
     get_playlist,
+    get_track_metadata,
     init_db,
     list_playlists,
+    migrate_track_ids,
     remove_favorite,
     remove_track_from_playlist,
     rename_playlist,
     reorder_playlist,
     save_artist_to_db,
+    save_lyrics,
 )
 from library import JobLog, _media_path, _read_cover, scan_library
 from logger import get_logger, setup_logging
+from lyrics import fetch_lyrics, parse_lrc
 
 API_DIR = Path(__file__).resolve().parent
 
@@ -60,6 +65,24 @@ async def lifespan(app):
     STAGING_ROOT.mkdir(parents=True, exist_ok=True)
     LIBRARY_ROOT.mkdir(parents=True, exist_ok=True)
     init_db()
+    try:
+        mapping = {}
+        for track in _scan_tracks():
+            key = track["track_key"]
+            for legacy in (
+                track["relpath"],
+                track["id"],
+                "local:" + track["relpath"],
+            ):
+                if legacy != key:
+                    mapping[legacy] = key
+        changed = migrate_track_ids(mapping)
+        if changed:
+            logger.info(
+                "Migrated %d track references to canonical track keys", changed
+            )
+    except Exception as e:
+        logger.warning("Could not migrate track references: %s", e)
     yield
 
 
@@ -210,8 +233,25 @@ def _enqueue_job(job_id):
     _job_queue.put(job_id)
 
 
-def _library_tracks():
+def _scan_tracks():
     tracks = scan_library(str(LIBRARY_ROOT))
+    metadata = get_track_metadata()
+
+    for track in tracks:
+        relpath = track.get("relpath") or track["id"]
+        track["relpath"] = relpath
+        meta = metadata.get((
+            track["artist"].casefold(),
+            track["album"].casefold(),
+            track["title"].casefold(),
+        ))
+        track["track_key"] = meta["id"] if meta else f"local:{relpath}"
+
+    return tracks
+
+
+def _library_tracks():
+    tracks = _scan_tracks()
     albums = get_album_metadata()
     favorites = set(get_favorites())
 
@@ -225,7 +265,9 @@ def _library_tracks():
         track["type"] = meta.get("type")
         track["year"] = track["year"] or meta.get("year") or None
         track["cover_url"] = cover_url or None
-        track["favorited"] = track["id"] in favorites
+        track["favorited"] = (
+            track["track_key"] in favorites or track["id"] in favorites
+        )
         track["stream"] = "/api/stream/" + quote(track["id"])
         track["cover"] = (
             "/api/cover?track=" + quote(track["id"])
@@ -233,6 +275,41 @@ def _library_tracks():
         )
 
     return tracks
+
+
+def _track_aliases(tracks=None):
+    lookup = {}
+    for track in _library_tracks() if tracks is None else tracks:
+        for alias in (
+            track["track_key"],
+            track["id"],
+            track["relpath"],
+            "local:" + track["relpath"],
+        ):
+            lookup.setdefault(alias, track)
+    return lookup
+
+
+def _canonical_key(raw):
+    track = _track_aliases(_scan_tracks()).get(raw)
+    return track["track_key"] if track else raw
+
+
+def _lyrics_payload(track_key, row):
+    synced = parse_lrc(row.get("synced_lrc"))
+    plain = row.get("plain") or ""
+    if not plain and synced:
+        plain = "\n".join(line["text"] for line in synced)
+
+    return {
+        "track_key": track_key,
+        "provider": row.get("provider"),
+        "synced": synced,
+        "plain": plain,
+        "instrumental": bool(row.get("instrumental")),
+        "has_word_sync": bool(row.get("has_word_sync")),
+        "source_url": row.get("source_url"),
+    }
 
 
 @app.get("/api/library")
@@ -256,8 +333,9 @@ def favorite(track_id: str):
     if not track_id.strip():
         raise HTTPException(status_code=400, detail="track_id must not be empty.")
 
-    add_favorite(track_id)
-    return {"track_id": track_id, "favorited": True}
+    key = _canonical_key(track_id)
+    add_favorite(key)
+    return {"track_id": key, "track_key": key, "favorited": True}
 
 
 @app.delete("/api/favorites/{track_id:path}")
@@ -265,8 +343,11 @@ def unfavorite(track_id: str):
     if not track_id.strip():
         raise HTTPException(status_code=400, detail="track_id must not be empty.")
 
-    remove_favorite(track_id)
-    return {"track_id": track_id, "favorited": False}
+    key = _canonical_key(track_id)
+    remove_favorite(key)
+    if key != track_id:
+        remove_favorite(track_id)
+    return {"track_id": key, "track_key": key, "favorited": False}
 
 
 @app.get("/api/playlists")
@@ -289,12 +370,14 @@ def playlist_detail(playlist_id: int):
     if not playlist:
         raise HTTPException(status_code=404, detail="Playlist not found")
 
-    tracks_by_id = {track["id"]: track for track in _library_tracks()}
-    tracks = [
-        tracks_by_id[track_id]
-        for track_id in playlist["track_ids"]
-        if track_id in tracks_by_id
-    ]
+    lookup = _track_aliases(_library_tracks())
+    tracks = []
+    seen = set()
+    for track_id in playlist["track_ids"]:
+        track = lookup.get(track_id)
+        if track and track["track_key"] not in seen:
+            tracks.append(track)
+            seen.add(track["track_key"])
     return {"id": playlist["id"], "name": playlist["name"], "tracks": tracks}
 
 
@@ -323,10 +406,16 @@ def add_playlist_track(playlist_id: int, payload: PlaylistTrackRequest):
     if not track_id.strip():
         raise HTTPException(status_code=400, detail="track_id must not be empty.")
 
-    added = add_track_to_playlist(playlist_id, track_id)
+    key = _canonical_key(track_id)
+    added = add_track_to_playlist(playlist_id, key)
     if added is None:
         raise HTTPException(status_code=404, detail="Playlist not found")
-    return {"playlist_id": playlist_id, "track_id": track_id, "added": added}
+    return {
+        "playlist_id": playlist_id,
+        "track_id": key,
+        "track_key": key,
+        "added": added,
+    }
 
 
 @app.delete("/api/playlists/{playlist_id}/tracks/{track_id:path}")
@@ -334,22 +423,81 @@ def remove_playlist_track(playlist_id: int, track_id: str):
     if not track_id.strip():
         raise HTTPException(status_code=400, detail="track_id must not be empty.")
 
-    removed = remove_track_from_playlist(playlist_id, track_id)
+    key = _canonical_key(track_id)
+    removed = remove_track_from_playlist(playlist_id, key)
     if removed is None:
         raise HTTPException(status_code=404, detail="Playlist not found")
-    return {"playlist_id": playlist_id, "track_id": track_id, "removed": removed}
+    if not removed and key != track_id:
+        removed = remove_track_from_playlist(playlist_id, track_id)
+    return {
+        "playlist_id": playlist_id,
+        "track_id": key,
+        "track_key": key,
+        "removed": removed,
+    }
 
 
 @app.put("/api/playlists/{playlist_id}/order")
 def reorder_playlist_tracks(playlist_id: int, payload: PlaylistOrderRequest):
+    track_ids = [_canonical_key(track_id) for track_id in payload.track_ids]
     try:
-        ordered = reorder_playlist(playlist_id, payload.track_ids)
+        ordered = reorder_playlist(playlist_id, track_ids)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
     if ordered is None:
         raise HTTPException(status_code=404, detail="Playlist not found")
     return {"playlist_id": playlist_id, "track_ids": ordered}
+
+
+@app.get("/api/tracks/{track_key:path}/lyrics")
+def track_lyrics(track_key: str):
+    lookup = _track_aliases(_library_tracks())
+    track = lookup.get(track_key)
+    if not track:
+        raise HTTPException(status_code=404, detail="Track not found")
+
+    key = track["track_key"]
+    cached = get_lyrics(key)
+    if cached is None:
+        fetched = fetch_lyrics(track)
+        if not fetched:
+            raise HTTPException(status_code=404, detail="Lyrics not found")
+        save_lyrics(
+            key,
+            fetched.get("provider") or "lrclib",
+            fetched.get("synced_lrc"),
+            fetched.get("plain"),
+            fetched.get("instrumental", False),
+            fetched.get("has_word_sync", False),
+            fetched.get("source_url"),
+        )
+        cached = get_lyrics(key)
+        if cached is None:
+            raise HTTPException(status_code=404, detail="Lyrics not found")
+
+    return _lyrics_payload(key, cached)
+
+
+@app.get("/api/tracks/{track_key:path}")
+def track_detail(track_key: str):
+    lookup = _track_aliases(_library_tracks())
+    track = lookup.get(track_key)
+    if not track:
+        raise HTTPException(status_code=404, detail="Track not found")
+
+    return {
+        "track_key": track["track_key"],
+        "track": track,
+        "title": track["title"],
+        "artist": track["artist"],
+        "album": track["album"],
+        "cover": track["cover"],
+        "cover_url": track["cover_url"],
+        "favorited": track["favorited"],
+        "has_lyrics": get_lyrics(track["track_key"]) is not None,
+        "genres": [],
+    }
 
 
 @app.get("/api/stream/{relpath:path}")

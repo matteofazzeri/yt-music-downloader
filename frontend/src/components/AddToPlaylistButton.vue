@@ -74,13 +74,17 @@ async function toggle() {
   menu.value?.querySelector('button')?.focus()
 }
 
+function trackKey() {
+  return props.track.track_key || props.track.id
+}
+
 function choose(playlistId) {
-  emit('add', { trackId: props.track.id, playlistId })
+  emit('add', { trackId: trackKey(), playlistId })
   close(true)
 }
 
 function createNew() {
-  emit('create', props.track.id)
+  emit('create', trackKey())
   close(true)
 }
 

@@ -29,3 +29,9 @@ copy_to_library = false
 delete_staging_after_copy = false
 # skip | overwrite
 copy_existing = "skip"
+
+[lyrics]
+provider = "lrclib"
+user_agent = "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)"
+# Seconds before an on-demand lyrics lookup is abandoned.
+timeout = 8

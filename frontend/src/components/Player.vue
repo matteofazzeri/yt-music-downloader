@@ -15,6 +15,8 @@ const emit = defineEmits([
   'previous',
   'next',
   'ended',
+  'timeupdate',
+  'open-detail',
   'toggle-shuffle',
   'cycle-repeat',
   'toggle-queue',
@@ -104,15 +106,27 @@ function replay() {
   playAudio(element)
 }
 
-function seek(event) {
+function seekTo(seconds) {
   const element = audio.value
   if (!element) return
 
-  element.currentTime = Number(event.target.value)
+  const value = Math.max(0, Number(seconds) || 0)
+  const target = Number.isFinite(element.duration)
+    ? Math.min(value, element.duration)
+    : value
+  element.currentTime = target
+  currentTime.value = target
+  emit('timeupdate', target)
+}
+
+function seek(event) {
+  seekTo(Number(event.target.value))
 }
 
 function onTimeUpdate() {
-  if (audio.value) currentTime.value = audio.value.currentTime
+  if (!audio.value) return
+  currentTime.value = audio.value.currentTime
+  emit('timeupdate', currentTime.value)
 }
 
 function onLoadedMetadata() {
@@ -170,8 +184,13 @@ function onKeydown(event) {
   }
 
   if (event.code === 'Space') {
-    // Inside the queue panel, let Space activate the focused control natively.
-    if (target instanceof HTMLElement && target.closest('#queue-panel')) return
+    // Inside floating panels, let Space activate the focused control natively.
+    if (
+      target instanceof HTMLElement &&
+      target.closest('#queue-panel, #song-detail')
+    ) {
+      return
+    }
     if (!props.track || event.repeat) return
     event.preventDefault()
     togglePlay()
@@ -192,6 +211,7 @@ watch(
     currentTime.value = 0
     duration.value = props.track?.duration ?? 0
     playing.value = false
+    emit('timeupdate', 0)
 
     await nextTick()
     if (!audio.value || !props.track) return
@@ -237,7 +257,12 @@ function focusQueueToggle() {
   queueButton.value?.focus()
 }
 
-defineExpose({ replay, focusQueueToggle, play: () => playAudio(audio.value) })
+defineExpose({
+  replay,
+  focusQueueToggle,
+  seekTo,
+  play: () => playAudio(audio.value),
+})
 </script>
 
 <template>
@@ -252,7 +277,17 @@ defineExpose({ replay, focusQueueToggle, play: () => playAudio(audio.value) })
         />
         <div v-else class="h-14 w-14 shrink-0 rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900" />
         <div class="min-w-0">
-          <p class="truncate text-sm font-medium">{{ track?.title || 'Nothing playing' }}</p>
+          <button
+            v-if="track"
+            type="button"
+            aria-label="Open song detail"
+            title="Open song detail"
+            class="block max-w-full truncate rounded-sm text-left text-sm font-medium transition hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            @click="emit('open-detail')"
+          >
+            {{ track.title }}
+          </button>
+          <p v-else class="truncate text-sm font-medium">Nothing playing</p>
           <p class="truncate text-xs text-muted">{{ track?.artist || 'Pick a track' }}</p>
         </div>
       </div>

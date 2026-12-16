@@ -81,6 +81,18 @@ def init_db():
                     FOREIGN KEY (playlist_id) REFERENCES playlists (id) ON DELETE CASCADE
                 )
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS lyrics (
+                    track_key TEXT PRIMARY KEY,
+                    provider TEXT NOT NULL,
+                    synced_lrc TEXT,
+                    plain TEXT,
+                    instrumental INTEGER DEFAULT 0,
+                    has_word_sync INTEGER DEFAULT 0,
+                    fetched_at INTEGER NOT NULL,
+                    source_url TEXT
+                )
+            """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_albums_artist ON albums (artist_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_album ON tracks (album_id)")
             conn.execute(
@@ -169,6 +181,190 @@ def get_album_metadata():
         }
         for row in rows
     }
+
+
+def get_track_metadata():
+    """Return cached MusicBrainz track metadata keyed by (artist, album, title)."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """SELECT artists.name AS artist, albums.title AS album,
+                      tracks.id, tracks.title, tracks.duration
+               FROM tracks
+               JOIN albums ON tracks.album_id = albums.id
+               JOIN artists ON albums.artist_id = artists.id
+               ORDER BY tracks.rowid"""
+        ).fetchall()
+    finally:
+        conn.close()
+
+    result = {}
+
+    for row in rows:
+        key = (
+            row["artist"].casefold(),
+            row["album"].casefold(),
+            row["title"].casefold(),
+        )
+        result.setdefault(key, {"id": row["id"], "duration": row["duration"]})
+
+    return result
+
+
+def get_lyrics(track_key):
+    """Return cached lyrics for a canonical track key, or None."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT track_key, provider, synced_lrc, plain, instrumental,
+                      has_word_sync, fetched_at, source_url
+               FROM lyrics WHERE track_key = ?""",
+            (track_key,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if not row:
+        return None
+
+    return {
+        "track_key": row["track_key"],
+        "provider": row["provider"],
+        "synced_lrc": row["synced_lrc"],
+        "plain": row["plain"],
+        "instrumental": bool(row["instrumental"]),
+        "has_word_sync": bool(row["has_word_sync"]),
+        "fetched_at": row["fetched_at"],
+        "source_url": row["source_url"],
+    }
+
+
+def save_lyrics(
+    track_key,
+    provider,
+    synced_lrc=None,
+    plain=None,
+    instrumental=False,
+    has_word_sync=False,
+    source_url=None,
+):
+    """Insert or replace cached lyrics for a canonical track key."""
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute(
+                """INSERT INTO lyrics (
+                       track_key, provider, synced_lrc, plain, instrumental,
+                       has_word_sync, fetched_at, source_url
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(track_key) DO UPDATE SET
+                       provider = excluded.provider,
+                       synced_lrc = excluded.synced_lrc,
+                       plain = excluded.plain,
+                       instrumental = excluded.instrumental,
+                       has_word_sync = excluded.has_word_sync,
+                       fetched_at = excluded.fetched_at,
+                       source_url = excluded.source_url""",
+                (
+                    track_key,
+                    provider,
+                    synced_lrc,
+                    plain,
+                    int(bool(instrumental)),
+                    int(bool(has_word_sync)),
+                    int(time.time()),
+                    source_url,
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return get_lyrics(track_key)
+
+
+def migrate_track_ids(mapping):
+    """Rewrite legacy track IDs in favorites/playlists to canonical keys."""
+    mapping = {
+        old: new
+        for old, new in mapping.items()
+        if old and new and old != new
+    }
+    if not mapping:
+        return 0
+
+    changed = 0
+
+    with _lock:
+        conn = get_connection()
+        try:
+            for old, new in mapping.items():
+                favorites = conn.execute(
+                    "SELECT created_at FROM favorites WHERE track_id = ?",
+                    (old,),
+                ).fetchall()
+                for row in favorites:
+                    conn.execute(
+                        """INSERT OR IGNORE INTO favorites (track_id, created_at)
+                           VALUES (?, ?)""",
+                        (new, row["created_at"]),
+                    )
+                    conn.execute(
+                        "DELETE FROM favorites WHERE track_id = ?", (old,)
+                    )
+                    changed += 1
+
+                playlist_rows = conn.execute(
+                    """SELECT playlist_id FROM playlist_tracks
+                       WHERE track_id = ? ORDER BY playlist_id, position""",
+                    (old,),
+                ).fetchall()
+                affected = []
+                for row in playlist_rows:
+                    playlist_id = row["playlist_id"]
+                    if playlist_id not in affected:
+                        affected.append(playlist_id)
+
+                    duplicate = conn.execute(
+                        """SELECT 1 FROM playlist_tracks
+                           WHERE playlist_id = ? AND track_id = ?""",
+                        (playlist_id, new),
+                    ).fetchone()
+                    if duplicate:
+                        conn.execute(
+                            """DELETE FROM playlist_tracks
+                               WHERE playlist_id = ? AND track_id = ?""",
+                            (playlist_id, old),
+                        )
+                    else:
+                        conn.execute(
+                            """UPDATE playlist_tracks SET track_id = ?
+                               WHERE playlist_id = ? AND track_id = ?""",
+                            (new, playlist_id, old),
+                        )
+                    changed += 1
+
+                for playlist_id in affected:
+                    ordered = conn.execute(
+                        """SELECT track_id FROM playlist_tracks
+                           WHERE playlist_id = ? ORDER BY position, rowid""",
+                        (playlist_id,),
+                    ).fetchall()
+                    for position, row in enumerate(ordered):
+                        conn.execute(
+                            """UPDATE playlist_tracks SET position = ?
+                               WHERE playlist_id = ? AND track_id = ?""",
+                            (position, playlist_id, row["track_id"]),
+                        )
+
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    return changed
 
 
 def add_favorite(track_id):
@@ -676,5 +872,37 @@ if __name__ == "__main__":
         ).fetchone()[0]
         conn.close()
         assert orphan_count == 0
+
+        assert get_track_metadata()[
+            ("madvillain", "madvillainy", "meat grinder")
+        ]["id"] == "track-2"
+
+        assert get_lyrics("track-1") is None
+        assert save_lyrics(
+            "track-1",
+            "lrclib",
+            "[00:01.50]Hello",
+            "Hello",
+            False,
+            False,
+            "https://lrclib.net/lyrics/1",
+        )["plain"] == "Hello"
+        assert get_lyrics("track-1")["synced_lrc"] == "[00:01.50]Hello"
+        save_lyrics(
+            "track-1", "lrclib", None, "", True, False, "https://lrclib.net/lyrics/2"
+        )
+        cached_lyrics = get_lyrics("track-1")
+        assert cached_lyrics["instrumental"] is True
+        assert cached_lyrics["plain"] == ""
+
+        add_favorite("Adele/25/Hello.mp3")
+        legacy = create_playlist("Legacy")
+        add_track_to_playlist(legacy["id"], "Adele/25/Hello.mp3")
+        add_track_to_playlist(legacy["id"], "track-1")
+        changed = migrate_track_ids({"Adele/25/Hello.mp3": "track-1"})
+        assert changed == 2
+        assert "Adele/25/Hello.mp3" not in get_favorites()
+        assert is_favorite("track-1")
+        assert get_playlist(legacy["id"])["track_ids"] == ["track-1"]
 
         print("database self-check OK")

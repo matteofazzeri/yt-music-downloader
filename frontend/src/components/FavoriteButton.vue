@@ -6,12 +6,12 @@ const props = defineProps({
 async function toggle() {
   const next = !props.track.favorited
   props.track.favorited = next
+  const key = props.track.track_key || props.track.id
 
   try {
-    const response = await fetch(
-      `/api/favorites/${encodeURIComponent(props.track.id)}`,
-      { method: next ? 'POST' : 'DELETE' },
-    )
+    const response = await fetch(`/api/favorites/${encodeURIComponent(key)}`, {
+      method: next ? 'POST' : 'DELETE',
+    })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
   } catch {
     props.track.favorited = !next

@@ -44,6 +44,11 @@ DEFAULTS = {
         "delete_staging_after_copy": False,
         "copy_existing": "skip",
     },
+    "lyrics": {
+        "provider": "lrclib",
+        "user_agent": "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)",
+        "timeout": 8,
+    },
 }
 
 
@@ -82,6 +87,7 @@ def _load():
     server = settings["server"]
     paths = settings["paths"]
     library = settings["library"]
+    lyrics = settings["lyrics"]
 
     staging = (
         os.environ.get("LTA_STAGING_DIR")
@@ -103,7 +109,29 @@ def _load():
     if copy_existing not in ("skip", "overwrite"):
         copy_existing = "skip"
 
+    provider = str(
+        os.environ.get("LTA_LYRICS_PROVIDER") or lyrics.get("provider") or "lrclib"
+    ).strip().lower()
+    user_agent = str(
+        os.environ.get("LTA_LYRICS_USER_AGENT")
+        or lyrics.get("user_agent")
+        or "LinkThatArtist/1.0"
+    )
+    try:
+        timeout = float(
+            os.environ.get("LTA_LYRICS_TIMEOUT") or lyrics.get("timeout") or 8
+        )
+    except (TypeError, ValueError):
+        timeout = 8.0
+    if timeout <= 0:
+        timeout = 8.0
+
     return {
+        "lyrics": {
+            "provider": provider or "lrclib",
+            "user_agent": user_agent,
+            "timeout": timeout,
+        },
         "server": {
             "host": str(server.get("host") or "127.0.0.1"),
             "port": int(server.get("port") or 8000),
@@ -135,6 +163,9 @@ CORS_ORIGINS = SETTINGS["server"]["cors_origins"]
 COPY_TO_LIBRARY = SETTINGS["library"]["copy_to_library"]
 DELETE_STAGING_AFTER_COPY = SETTINGS["library"]["delete_staging_after_copy"]
 COPY_EXISTING = SETTINGS["library"]["copy_existing"]
+LYRICS_PROVIDER = SETTINGS["lyrics"]["provider"]
+LYRICS_USER_AGENT = SETTINGS["lyrics"]["user_agent"]
+LYRICS_TIMEOUT = SETTINGS["lyrics"]["timeout"]
 
 
 if __name__ == "__main__":
@@ -144,8 +175,9 @@ if __name__ == "__main__":
     assert LIBRARY_ROOT == (LIBRARY_DIR or STAGING_DIR)
     assert SERVER_PORT > 0 and CORS_ORIGINS
     assert COPY_EXISTING in ("skip", "overwrite")
+    assert LYRICS_PROVIDER and LYRICS_USER_AGENT and LYRICS_TIMEOUT > 0
     print(
         "config self-check OK "
         f"(staging={STAGING_DIR}, library={LIBRARY_ROOT}, "
-        f"db={DB_PATH}, logs={LOGS_DIR})"
+        f"db={DB_PATH}, logs={LOGS_DIR}, lyrics={LYRICS_PROVIDER})"
     )

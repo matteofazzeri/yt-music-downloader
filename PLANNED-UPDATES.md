@@ -105,6 +105,26 @@ Obiettivo: Permettere all'utente di creare raccolte musicali personalizzate (es.
   - **Vista Playlist**: Un componente simile ad `AlbumView` ma per le tracce della playlist, con Play/Shuffle, rinomina, cuore, rimozione e riordino con frecce ↑/↓.
   - **Creazione**: Un pulsante "New playlist" nella sidebar con prompt per il nome.
 
+## 🎼 Fase 6.5a: Song Detail / Now Playing + testi on-demand
+
+- [X] Track key canonico (MBID / local:relpath) e mapping in /api/library; favorites e playlist usano lo stesso id.
+- [X] Tabella lyrics (cache LRC/plain/instrumental) e GET /api/tracks/{key} + GET /api/tracks/{key}/lyrics.
+- [X] Provider LRCLIB con User-Agent, timeout e fallback; (ytmusicapi come fallback opzionale).
+- [X] SongDetailDrawer: cover, titolo, artista/album cliccabili, like, playlist, lyrics sincronizzati, credits di base.
+- [X] Apertura da click traccia e dal titolo del Player; seek da riga lyrics; accessibilità e focus.
+
+## 🏷️ Fase 6.5b: Metadata enrichment persistente
+
+- [ ] MusicBrainz: generi/tag, release date, credits/relazioni, label/country; Last.fm: bio, tag, similar artists.
+- [ ] Tabelle track_meta, genres/track_genres, artist_meta, album_meta; job di backfill con throttle e cache negativa.
+- [ ] API dettaglio arricchita; UI chips generi/credits/bio.
+
+## 🎨 Fase 7.5: Playlist automatiche (dopo Fase 7 / play history)
+
+- [ ] Regole deterministiche: genere (track_genres), decade (release_date), “scoperte” via artisti simili Last.fm, “On Repeat”/recenti da play history.
+- [ ] Endpoint /api/auto-playlists e sezione “Made for you” in Home; opzione “salva come playlist”.
+- [ ] Niente LLM: query SQL + regole; per mood/BPM solo se si aggiunge Essentia in locale (opzionale).
+
 ## 🏠 Fase 7: Home Page Dinamica e Statistiche d'Ascolto (Full-Stack)
 
 Obiettivo: Trasformare la Home da una lista piatta a una dashboard personalizzata che mostra la cronologia e i gusti dell'utente.
@@ -131,6 +151,7 @@ Obiettivo: Trasformare la Home da una lista piatta a una dashboard personalizzat
   ## 📱 Fase 8: Mobile UI/UX e PWA (Full-Stack)
 
   Obiettivo: rendere l'app usabile da telefono in LAN, con layout mobile-first e installabile come PWA, senza riscrivere il backend.
+
 
   - [ ] **Serving produzione**: montare `frontend/dist` in FastAPI (`StaticFiles` + fallback SPA su `/`), così un solo processo (`python api/server.py --host 0.0.0.0`) serve app + API su LAN. Documentare in README.
   - [ ] **Layout responsive (< 640px)**:
