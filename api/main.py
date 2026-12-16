@@ -32,6 +32,11 @@ def parse_args():
         action="store_true",
         help="Copy staged MP3s to the library and exit (respects copy_existing)",
     )
+    parser.add_argument(
+        "--enrich",
+        action="store_true",
+        help="Backfill missing or stale metadata and exit",
+    )
     return parser.parse_args()
 
 
@@ -172,6 +177,23 @@ def main():
             raise SystemExit("library_dir is not configured; pass --library PATH.")
 
         sync_library(staging_dir, library_dir, COPY_EXISTING)
+        return
+
+    if args.enrich:
+        from metadata import enrich_backfill
+
+        report = enrich_backfill()
+        tracks = report["tracks"]
+        artists = report["artists"]
+        albums = report["albums"]
+        logger.info(
+            "Metadata backfill: tracks enriched=%d skipped=%d errors=%d migrated=%d; "
+            "artists enriched=%d skipped=%d errors=%d; "
+            "albums enriched=%d skipped=%d errors=%d",
+            tracks["enriched"], tracks["skipped"], tracks["errors"], tracks["migrated"],
+            artists["enriched"], artists["skipped"], artists["errors"],
+            albums["enriched"], albums["skipped"], albums["errors"],
+        )
         return
 
     options = {

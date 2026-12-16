@@ -35,3 +35,13 @@ provider = "lrclib"
 user_agent = "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)"
 # Seconds before an on-demand lyrics lookup is abandoned.
 timeout = 8
+
+[metadata]
+# Sent to MusicBrainz; throttled to about one request per second.
+mb_user_agent = "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)"
+# Optional free Last.fm API key. Without it only MusicBrainz metadata is stored.
+lastfm_api_key = ""
+# Days before cached (including negative) metadata is retried.
+cache_ttl_days = 30
+# Max tracks enriched per API backfill request.
+enrich_batch = 20

@@ -811,6 +811,7 @@ onMounted(() => {
       @toggle-queue="toggleQueue"
       @add-to-playlist="addTrackToPlaylist"
       @new-playlist="addTrackToNewPlaylist"
+      @metadata-updated="loadLibrary"
     />
   </div>
 </template>

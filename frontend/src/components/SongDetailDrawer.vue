@@ -18,6 +18,7 @@ const emit = defineEmits([
   'toggle-queue',
   'add-to-playlist',
   'new-playlist',
+  'metadata-updated',
 ])
 
 const drawer = ref(null)
@@ -30,9 +31,14 @@ const lyricsError = ref('')
 const detail = ref(null)
 const coverFailed = ref(false)
 const coverUsingEmbedded = ref(false)
+const artistImageFailed = ref(false)
+const metadataBusy = ref(false)
+const metadataError = ref('')
 
 let requestId = 0
 let previousFocus = null
+let metadataRequested = false
+let pollTimer = null
 
 const trackKey = computed(() => props.track?.track_key || props.track?.id || '')
 const syncedLines = computed(() => lyrics.value?.synced ?? [])
@@ -40,6 +46,28 @@ const plainLyrics = computed(() => lyrics.value?.plain || '')
 const instrumental = computed(() => Boolean(lyrics.value?.instrumental))
 const genres = computed(() =>
   Array.isArray(detail.value?.genres) ? detail.value.genres : [],
+)
+const releaseDate = computed(() => detail.value?.release_date || '')
+const label = computed(() => detail.value?.label || '')
+const credits = computed(() =>
+  Array.isArray(detail.value?.credits) ? detail.value.credits : [],
+)
+const artistBio = computed(() => detail.value?.artist_bio || '')
+const similarArtists = computed(() =>
+  Array.isArray(detail.value?.similar_artists) ? detail.value.similar_artists : [],
+)
+const artistImageUrl = computed(() =>
+  artistImageFailed.value ? '' : detail.value?.artist_image_url || '',
+)
+const lastfmConfigured = computed(() => Boolean(detail.value?.lastfm_configured))
+const hasExtendedMetadata = computed(() =>
+  Boolean(
+    genres.value.length ||
+      releaseDate.value ||
+      label.value ||
+      credits.value.length ||
+      artistBio.value,
+  ),
 )
 
 const activeLineIndex = computed(() => {
@@ -98,6 +126,95 @@ function scrollActiveLine(smooth = true) {
   }
 }
 
+async function loadDetail(allowEnrich = true) {
+  const key = trackKey.value
+  const currentRequest = requestId
+
+  try {
+    const response = await fetch(`/api/tracks/${encodeURIComponent(key)}`)
+    if (!response.ok) return
+    const data = await response.json()
+    if (currentRequest !== requestId) return
+    detail.value = data
+    if (allowEnrich && !hasExtendedMetadata.value && !metadataRequested) {
+      startEnrichment()
+    }
+  } catch {}
+}
+
+function pollEnrichment(key, currentRequest) {
+  return new Promise((resolve) => {
+    const check = async () => {
+      if (currentRequest !== requestId || key !== trackKey.value) {
+        resolve()
+        return
+      }
+
+      try {
+        const response = await fetch('/api/enrich/status')
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        const status = await response.json()
+
+        if (currentRequest !== requestId || key !== trackKey.value) {
+          resolve()
+          return
+        }
+
+        if (status.running) {
+          pollTimer = setTimeout(check, 700)
+          return
+        }
+
+        metadataBusy.value = false
+        if (currentRequest === requestId && key === trackKey.value) {
+          await loadDetail(false)
+          emit('metadata-updated')
+        }
+        resolve()
+      } catch {
+        metadataBusy.value = false
+        metadataError.value = 'Could not update metadata.'
+        resolve()
+      }
+    }
+
+    check()
+  })
+}
+
+async function startEnrichment(force = false) {
+  const key = trackKey.value
+  const currentRequest = requestId
+
+  if (!key || metadataBusy.value) return
+  if (!force && metadataRequested) return
+
+  metadataRequested = true
+  metadataBusy.value = true
+  metadataError.value = ''
+
+  try {
+    const response = await fetch('/api/enrich', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ track_key: key, force }),
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    await pollEnrichment(key, currentRequest)
+  } catch {
+    metadataBusy.value = false
+    metadataError.value = 'Could not update metadata.'
+  }
+}
+
+function refreshMetadata() {
+  startEnrichment(true)
+}
+
+function onArtistImageError() {
+  artistImageFailed.value = true
+}
+
 async function loadLyrics() {
   const key = trackKey.value
   const currentRequest = (requestId += 1)
@@ -106,13 +223,16 @@ async function loadLyrics() {
   lyricsError.value = ''
   lyricsLoading.value = true
   detail.value = null
+  metadataBusy.value = false
+  metadataError.value = ''
+  metadataRequested = false
+  artistImageFailed.value = false
+  if (pollTimer) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
 
-  fetch(`/api/tracks/${encodeURIComponent(key)}`)
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => {
-      if (currentRequest === requestId) detail.value = data
-    })
-    .catch(() => {})
+  loadDetail()
 
   try {
     const response = await fetch(`/api/tracks/${encodeURIComponent(key)}/lyrics`)
@@ -168,6 +288,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   requestId += 1
+  if (pollTimer) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('pointerdown', onPointerDown, true)
 
@@ -290,6 +414,18 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                 >
                   {{ track.year }}
                 </span>
+                <span
+                  v-if="releaseDate"
+                  class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] tabular-nums text-muted"
+                >
+                  {{ releaseDate }}
+                </span>
+                <span
+                  v-if="label"
+                  class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                >
+                  {{ label }}
+                </span>
               </div>
             </div>
           </div>
@@ -324,9 +460,107 @@ watch(activeLineIndex, () => scrollActiveLine(true))
               <span v-if="track.disc" class="tabular-nums">Disc {{ track.disc }}</span>
               <span class="tabular-nums">{{ formatTime(track.duration, '0:00') }}</span>
             </div>
-            <p v-if="genres.length" class="mt-2 text-xs text-muted">
-              {{ genres.join(', ') }}
+
+            <div v-if="genres.length" class="mt-3 flex flex-wrap gap-1.5">
+              <span
+                v-for="genre in genres"
+                :key="genre"
+                class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+              >
+                {{ genre }}
+              </span>
+            </div>
+
+            <div v-if="credits.length" class="mt-3">
+              <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
+                Credits
+              </p>
+              <p
+                v-for="credit in credits"
+                :key="`${credit.name}-${credit.role}`"
+                class="mt-1 text-xs leading-5 text-muted"
+              >
+                <span class="font-medium text-white">{{ credit.name }}</span>
+                <span v-if="credit.role && credit.role !== 'artist'">
+                  — {{ credit.role }}
+                </span>
+              </p>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-50"
+                :disabled="metadataBusy"
+                aria-label="Update metadata"
+                @click="refreshMetadata"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  class="h-3.5 w-3.5"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
+                </svg>
+                {{ metadataBusy ? 'Updating metadata…' : 'Update metadata' }}
+              </button>
+              <span v-if="metadataError" class="text-xs text-red-300" role="status" aria-live="polite">
+                {{ metadataError }}
+              </span>
+            </div>
+            <p v-if="!hasExtendedMetadata && !metadataBusy" class="mt-2 text-xs text-muted">
+              No extra metadata yet.
             </p>
+          </div>
+
+          <div class="mt-4 border-t border-white/10 pt-3">
+            <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
+              About the artist
+            </p>
+            <div class="mt-2 flex gap-3">
+              <div
+                v-if="artistImageUrl"
+                class="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-white/10 bg-gradient-to-br from-emerald-700 to-zinc-900"
+              >
+                <img
+                  :src="artistImageUrl"
+                  :alt="`${track.artist} portrait`"
+                  class="h-full w-full object-cover"
+                  @error="onArtistImageError"
+                />
+              </div>
+              <p
+                v-if="artistBio"
+                class="max-h-28 min-w-0 flex-1 overflow-y-auto whitespace-pre-line pr-1 text-xs leading-5 text-muted"
+              >
+                {{ artistBio }}
+              </p>
+              <p v-else class="min-w-0 flex-1 text-xs text-muted">
+                {{
+                  lastfmConfigured
+                    ? 'No artist bio available.'
+                    : 'Artist bio requires a Last.fm API key.'
+                }}
+              </p>
+            </div>
+
+            <div v-if="similarArtists.length" class="mt-3">
+              <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
+                Similar artists
+              </p>
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                <button
+                  v-for="similar in similarArtists"
+                  :key="similar.name"
+                  type="button"
+                  class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  @click="emit('select-artist', similar.name)"
+                >
+                  {{ similar.name }}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 

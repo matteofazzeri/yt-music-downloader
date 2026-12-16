@@ -49,6 +49,12 @@ DEFAULTS = {
         "user_agent": "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)",
         "timeout": 8,
     },
+    "metadata": {
+        "mb_user_agent": "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)",
+        "lastfm_api_key": "",
+        "cache_ttl_days": 30,
+        "enrich_batch": 20,
+    },
 }
 
 
@@ -88,6 +94,7 @@ def _load():
     paths = settings["paths"]
     library = settings["library"]
     lyrics = settings["lyrics"]
+    metadata = settings["metadata"]
 
     staging = (
         os.environ.get("LTA_STAGING_DIR")
@@ -126,11 +133,48 @@ def _load():
     if timeout <= 0:
         timeout = 8.0
 
+    mb_user_agent = str(
+        os.environ.get("LTA_MB_USER_AGENT")
+        or metadata.get("mb_user_agent")
+        or "LinkThatArtist/1.0"
+    ).strip() or "LinkThatArtist/1.0"
+    lastfm_api_key = str(
+        os.environ.get("LTA_LASTFM_API_KEY")
+        or metadata.get("lastfm_api_key")
+        or ""
+    ).strip()
+    try:
+        cache_ttl_days = float(
+            os.environ.get("LTA_METADATA_CACHE_TTL_DAYS")
+            or metadata.get("cache_ttl_days")
+            or 30
+        )
+    except (TypeError, ValueError):
+        cache_ttl_days = 30.0
+    if cache_ttl_days <= 0:
+        cache_ttl_days = 30.0
+    try:
+        enrich_batch = int(
+            os.environ.get("LTA_ENRICH_BATCH")
+            or metadata.get("enrich_batch")
+            or 20
+        )
+    except (TypeError, ValueError):
+        enrich_batch = 20
+    if enrich_batch <= 0:
+        enrich_batch = 20
+
     return {
         "lyrics": {
             "provider": provider or "lrclib",
             "user_agent": user_agent,
             "timeout": timeout,
+        },
+        "metadata": {
+            "mb_user_agent": mb_user_agent,
+            "lastfm_api_key": lastfm_api_key,
+            "cache_ttl_days": cache_ttl_days,
+            "enrich_batch": enrich_batch,
         },
         "server": {
             "host": str(server.get("host") or "127.0.0.1"),
@@ -166,6 +210,10 @@ COPY_EXISTING = SETTINGS["library"]["copy_existing"]
 LYRICS_PROVIDER = SETTINGS["lyrics"]["provider"]
 LYRICS_USER_AGENT = SETTINGS["lyrics"]["user_agent"]
 LYRICS_TIMEOUT = SETTINGS["lyrics"]["timeout"]
+MB_USER_AGENT = SETTINGS["metadata"]["mb_user_agent"]
+LASTFM_API_KEY = SETTINGS["metadata"]["lastfm_api_key"]
+METADATA_CACHE_TTL_DAYS = SETTINGS["metadata"]["cache_ttl_days"]
+ENRICH_BATCH = SETTINGS["metadata"]["enrich_batch"]
 
 
 if __name__ == "__main__":
@@ -176,8 +224,10 @@ if __name__ == "__main__":
     assert SERVER_PORT > 0 and CORS_ORIGINS
     assert COPY_EXISTING in ("skip", "overwrite")
     assert LYRICS_PROVIDER and LYRICS_USER_AGENT and LYRICS_TIMEOUT > 0
+    assert MB_USER_AGENT and METADATA_CACHE_TTL_DAYS > 0 and ENRICH_BATCH > 0
     print(
         "config self-check OK "
         f"(staging={STAGING_DIR}, library={LIBRARY_ROOT}, "
-        f"db={DB_PATH}, logs={LOGS_DIR}, lyrics={LYRICS_PROVIDER})"
+        f"db={DB_PATH}, logs={LOGS_DIR}, lyrics={LYRICS_PROVIDER}, "
+        f"lastfm={'configured' if LASTFM_API_KEY else 'disabled'})"
     )

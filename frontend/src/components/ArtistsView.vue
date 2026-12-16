@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
   artists: { type: Object, default: () => ({}) },
@@ -8,6 +8,56 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['back', 'select-artist', 'select-album', 'play-artist', 'play-album'])
+
+const meta = ref(null)
+const metaLoading = ref(false)
+const metaError = ref('')
+const artistImageFailed = ref(false)
+
+let metaRequestId = 0
+
+async function loadArtistMeta() {
+  const artist = props.artist
+  const request = (metaRequestId += 1)
+  meta.value = null
+  metaError.value = ''
+  artistImageFailed.value = false
+
+  if (!artist) {
+    metaLoading.value = false
+    return
+  }
+
+  metaLoading.value = true
+  try {
+    const response = await fetch(`/api/artists/${encodeURIComponent(artist)}`)
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const data = await response.json()
+    if (request === metaRequestId) meta.value = data
+  } catch {
+    if (request === metaRequestId) metaError.value = 'Artist metadata unavailable.'
+  } finally {
+    if (request === metaRequestId) metaLoading.value = false
+  }
+}
+
+watch(() => props.artist, loadArtistMeta, { immediate: true })
+
+function onArtistImageError() {
+  artistImageFailed.value = true
+}
+
+const artistBio = computed(() => meta.value?.bio || '')
+const artistGenres = computed(() =>
+  Array.isArray(meta.value?.genres) ? meta.value.genres : [],
+)
+const similarArtists = computed(() =>
+  Array.isArray(meta.value?.similar_artists) ? meta.value.similar_artists : [],
+)
+const artistImageUrl = computed(() =>
+  artistImageFailed.value ? '' : meta.value?.image_url || '',
+)
+const lastfmConfigured = computed(() => Boolean(meta.value?.lastfm_configured))
 
 function normalize(value) {
   return (value || '').trim().toLowerCase()
@@ -166,6 +216,74 @@ const albumCards = computed(() =>
         </span>
       </div>
     </header>
+
+    <div class="mb-6 rounded-xl border border-white/10 bg-panel/60 p-4">
+      <div class="flex gap-4">
+        <div
+          class="relative h-24 w-24 shrink-0 overflow-hidden rounded-full border border-white/10 bg-gradient-to-br"
+          :class="gradient(artist)"
+        >
+          <span
+            class="absolute inset-0 flex items-center justify-center text-4xl text-white/20"
+            aria-hidden="true"
+          >
+            ♪
+          </span>
+          <img
+            v-if="artistImageUrl"
+            :src="artistImageUrl"
+            :alt="`${artist} portrait`"
+            class="relative h-full w-full object-cover"
+            @error="onArtistImageError"
+          />
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <p v-if="metaLoading" class="text-sm text-muted">Loading artist metadata…</p>
+          <template v-else>
+            <p
+              v-if="artistBio"
+              class="max-h-28 overflow-y-auto whitespace-pre-line pr-2 text-sm leading-6 text-muted"
+            >
+              {{ artistBio }}
+            </p>
+            <p v-else-if="meta && !lastfmConfigured" class="text-sm text-muted">
+              Artist bio requires a Last.fm API key.
+            </p>
+            <p v-else class="text-sm text-muted">
+              {{ metaError || (meta ? 'No artist bio available.' : 'No artist metadata available.') }}
+            </p>
+
+            <div v-if="artistGenres.length" class="mt-3 flex flex-wrap gap-1.5">
+              <span
+                v-for="genre in artistGenres"
+                :key="genre"
+                class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+              >
+                {{ genre }}
+              </span>
+            </div>
+
+            <div v-if="similarArtists.length" class="mt-3">
+              <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
+                Similar artists
+              </p>
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                <button
+                  v-for="similar in similarArtists"
+                  :key="similar.name"
+                  type="button"
+                  class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  @click="emit('select-artist', similar.name)"
+                >
+                  {{ similar.name }}
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
 
     <p v-if="!albumCards.length" class="text-sm text-muted">No albums for this artist.</p>
 

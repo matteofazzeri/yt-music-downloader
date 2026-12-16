@@ -115,9 +115,9 @@ Obiettivo: Permettere all'utente di creare raccolte musicali personalizzate (es.
 
 ## 🏷️ Fase 6.5b: Metadata enrichment persistente
 
-- [ ] MusicBrainz: generi/tag, release date, credits/relazioni, label/country; Last.fm: bio, tag, similar artists.
-- [ ] Tabelle track_meta, genres/track_genres, artist_meta, album_meta; job di backfill con throttle e cache negativa.
-- [ ] API dettaglio arricchita; UI chips generi/credits/bio.
+- [X] MusicBrainz: generi/tag, release date, credits/relazioni, label/country; Last.fm: bio, tag, similar artists.
+- [X] Tabelle track_meta, genres/track_genres, artist_meta, album_meta; job di backfill con throttle e cache negativa.
+- [X] API dettaglio arricchita; UI chips generi/credits/bio.
 
 ## 🎨 Fase 7.5: Playlist automatiche (dopo Fase 7 / play history)
 

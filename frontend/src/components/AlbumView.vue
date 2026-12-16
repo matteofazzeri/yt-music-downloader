@@ -38,6 +38,25 @@ const coverUrl = computed(() => {
 
 const year = computed(() => props.tracks.find((track) => track.year)?.year ?? null)
 const albumType = computed(() => props.tracks.find((track) => track.type)?.type ?? null)
+const releaseDate = computed(
+  () => props.tracks.find((track) => track.release_date)?.release_date ?? null,
+)
+const label = computed(
+  () => props.tracks.find((track) => track.label)?.label ?? null,
+)
+const genres = computed(() => {
+  const seen = new Set()
+  const list = []
+  for (const track of props.tracks) {
+    for (const genre of track.genres || []) {
+      if (genre && !seen.has(genre)) {
+        seen.add(genre)
+        list.push(genre)
+      }
+    }
+  }
+  return list
+})
 
 const totalDuration = computed(() =>
   props.tracks.reduce((sum, track) => sum + (track.duration || 0), 0),
@@ -113,6 +132,20 @@ function onCoverError(event) {
         <p class="mt-3 text-sm text-muted flex flex-wrap items-center gap-4">
           <span>{{ trackCount }} track{{ trackCount !== 1 ? 's' : '' }}</span>
           <span>{{ formatTotal(totalDuration) }}</span>
+          <span v-if="releaseDate" class="tabular-nums">{{ releaseDate }}</span>
+          <span v-if="label">{{ label }}</span>
+        </p>
+        <div v-if="genres.length" class="mt-3 flex flex-wrap gap-1.5">
+          <span
+            v-for="genre in genres"
+            :key="genre"
+            class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+          >
+            {{ genre }}
+          </span>
+        </div>
+        <p v-else-if="!releaseDate && !label" class="mt-2 text-xs text-muted">
+          Metadata not enriched yet.
         </p>
       </div>
 

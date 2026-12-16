@@ -22,6 +22,8 @@ from config import (
     COPY_TO_LIBRARY,
     CORS_ORIGINS,
     DELETE_STAGING_AFTER_COPY,
+    ENRICH_BATCH,
+    LASTFM_API_KEY,
     LIBRARY_DIR,
     LIBRARY_ROOT,
     SERVER_HOST,
@@ -36,8 +38,11 @@ from database import (
     get_album_metadata,
     get_cached_artist,
     get_favorites,
+    get_local_track_mapping,
     get_lyrics,
     get_playlist,
+    get_track_genres,
+    get_track_meta,
     get_track_metadata,
     init_db,
     list_playlists,
@@ -52,6 +57,16 @@ from database import (
 from library import JobLog, _media_path, _read_cover, scan_library
 from logger import get_logger, setup_logging
 from lyrics import fetch_lyrics, parse_lrc
+from metadata import (
+    artist_payload,
+    credits_from_raw,
+    enrich_album,
+    enrich_artist,
+    enrich_backfill,
+    enrich_track,
+    parse_raw,
+    resolve_artist_id,
+)
 
 API_DIR = Path(__file__).resolve().parent
 
@@ -128,11 +143,31 @@ class PlaylistOrderRequest(BaseModel):
     track_ids: list[str] = []
 
 
+class EnrichRequest(BaseModel):
+    track_key: str = ""
+    artist_id: str = ""
+    album_id: str = ""
+    force: bool = False
+
+
 _jobs = {}
 _job_queue = queue.Queue()
 _job_lock = threading.Lock()
 _job_counter = 0
 _worker_started = False
+
+_enrich_lock = threading.Lock()
+_enrich_status = {
+    "state": "idle",
+    "running": False,
+    "started": None,
+    "finished": None,
+    "total": 0,
+    "done": 0,
+    "errors": 0,
+    "current": "",
+    "report": {},
+}
 
 
 def configure_library(path):
@@ -233,9 +268,98 @@ def _enqueue_job(job_id):
     _job_queue.put(job_id)
 
 
+def _enrich_snapshot():
+    with _enrich_lock:
+        snapshot = dict(_enrich_status)
+        snapshot["report"] = dict(snapshot.get("report") or {})
+        return snapshot
+
+
+def _enrich_worker(kind, value, force=False):
+    state = "done"
+    done = 1
+    errors = 0
+    report = {}
+    current = value or kind
+
+    with _enrich_lock:
+        _enrich_status["state"] = "running"
+
+    try:
+        if kind == "track":
+            report = enrich_track(value, force=force)
+            current = report.get("track_key") or value
+            if report.get("status") == "error":
+                errors = 1
+        elif kind == "artist":
+            report = enrich_artist(value, force=force)
+            if report.get("status") == "error":
+                errors = 1
+        elif kind == "album":
+            report = enrich_album(value, force=force)
+            if report.get("status") == "error":
+                errors = 1
+        else:
+            report = enrich_backfill(limit=ENRICH_BATCH)
+            current = "Backfill"
+            done = sum(
+                int(report.get("tracks", {}).get(key, 0))
+                for key in ("enriched", "skipped", "errors")
+            )
+            errors = sum(
+                int(group.get("errors", 0))
+                for group in report.values()
+                if isinstance(group, dict)
+            )
+    except Exception as error:
+        state = "error"
+        errors = 1
+        logger.warning("Metadata enrichment failed: %s", error)
+
+    with _enrich_lock:
+        _enrich_status.update({
+            "state": state,
+            "running": False,
+            "finished": time.time(),
+            "done": done,
+            "errors": errors,
+            "current": current,
+            "report": report,
+        })
+
+
+def _start_enrich(kind, value, force=False):
+    started = False
+    with _enrich_lock:
+        if not _enrich_status["running"]:
+            _enrich_status.update({
+                "state": "queued",
+                "running": True,
+                "started": time.time(),
+                "finished": None,
+                "total": 1 if kind != "backfill" else ENRICH_BATCH,
+                "done": 0,
+                "errors": 0,
+                "current": value or kind,
+                "report": {},
+            })
+            started = True
+
+    if started:
+        threading.Thread(
+            target=_enrich_worker,
+            args=(kind, value, force),
+            name="metadata-worker",
+            daemon=True,
+        ).start()
+
+    return _enrich_snapshot()
+
+
 def _scan_tracks():
     tracks = scan_library(str(LIBRARY_ROOT))
     metadata = get_track_metadata()
+    local_mapping = get_local_track_mapping()
 
     for track in tracks:
         relpath = track.get("relpath") or track["id"]
@@ -245,7 +369,14 @@ def _scan_tracks():
             track["album"].casefold(),
             track["title"].casefold(),
         ))
-        track["track_key"] = meta["id"] if meta else f"local:{relpath}"
+        track["track_key"] = (
+            meta["id"]
+            if meta
+            else local_mapping.get(relpath) or f"local:{relpath}"
+        )
+        if meta:
+            track["artist_id"] = meta.get("artist_id")
+            track["album_id"] = meta.get("album_id")
 
     return tracks
 
@@ -273,6 +404,11 @@ def _library_tracks():
             "/api/cover?track=" + quote(track["id"])
             if track["has_cover"] else None
         )
+
+        track_meta = get_track_meta(track["track_key"]) or {}
+        track["release_date"] = track_meta.get("release_date") or ""
+        track["label"] = track_meta.get("label") or ""
+        track["genres"] = get_track_genres(track["track_key"])
 
     return tracks
 
@@ -310,6 +446,72 @@ def _lyrics_payload(track_key, row):
         "has_word_sync": bool(row.get("has_word_sync")),
         "source_url": row.get("source_url"),
     }
+
+
+def _track_detail_payload(track):
+    key = track["track_key"]
+    meta = get_track_meta(key) or {}
+    raw = parse_raw(meta.get("raw_json"))
+    artist_id = raw.get("artist_id") or track.get("artist_id") or ""
+    artist = artist_payload(artist_id) if artist_id else None
+
+    return {
+        "track_key": key,
+        "track": track,
+        "title": track["title"],
+        "artist": track["artist"],
+        "album": track["album"],
+        "cover": track["cover"],
+        "cover_url": track["cover_url"],
+        "favorited": track["favorited"],
+        "has_lyrics": get_lyrics(key) is not None,
+        "release_date": meta.get("release_date") or "",
+        "label": meta.get("label") or "",
+        "country": meta.get("country") or "",
+        "isrc": meta.get("isrc") or "",
+        "language": meta.get("language") or "",
+        "credits": credits_from_raw(meta.get("raw_json")),
+        "genres": get_track_genres(key),
+        "artist_id": artist_id,
+        "artist_bio": (artist or {}).get("bio") or "",
+        "similar_artists": (artist or {}).get("similar_artists") or [],
+        "artist_image_url": (artist or {}).get("image_url") or "",
+        "lastfm_configured": bool(LASTFM_API_KEY),
+        "metadata_fetched_at": meta.get("fetched_at"),
+        "metadata_negative": bool(meta.get("negative")) if meta else False,
+    }
+
+
+def _artist_albums(artist_name):
+    grouped = {}
+
+    for track in _library_tracks():
+        if track["artist"].casefold() != artist_name.casefold():
+            continue
+
+        album = grouped.get(track["album"])
+        if not album:
+            album = {
+                "name": track["album"],
+                "count": 0,
+                "cover": None,
+                "cover_url": None,
+                "year": None,
+                "type": None,
+            }
+            grouped[track["album"]] = album
+
+        album["count"] += 1
+        if not album["cover"] and track.get("cover"):
+            album["cover"] = track["cover"]
+        if not album["cover_url"] and track.get("cover_url"):
+            album["cover_url"] = track["cover_url"]
+        if not album["year"] and track.get("year"):
+            album["year"] = track["year"]
+        if not album["type"] and track.get("type"):
+            album["type"] = track["type"]
+
+    return sorted(grouped.values(), key=lambda item: item["name"].casefold())
 
 
 @app.get("/api/library")
@@ -486,18 +688,67 @@ def track_detail(track_key: str):
     if not track:
         raise HTTPException(status_code=404, detail="Track not found")
 
+    return _track_detail_payload(track)
+
+
+@app.get("/api/artists/{artist_id:path}")
+def artist_detail(artist_id: str):
+    raw_id = artist_id.strip()
+    if not raw_id:
+        raise HTTPException(status_code=400, detail="artist_id must not be empty.")
+
+    resolved = resolve_artist_id(raw_id)
+    payload = None
+    if resolved:
+        try:
+            enrich_artist(resolved)
+        except Exception as error:
+            logger.warning("Artist enrichment failed for %s: %s", resolved, error)
+        payload = artist_payload(resolved)
+
+    name = (payload or {}).get("name") or raw_id
+    albums = _artist_albums(name)
+
+    if not payload and not albums:
+        raise HTTPException(status_code=404, detail="Artist not found")
+
+    if not payload:
+        payload = {
+            "artist_id": resolved or raw_id,
+            "name": name,
+            "bio": "",
+            "image_url": "",
+            "country": "",
+            "area": "",
+            "genres": [],
+            "similar_artists": [],
+        }
+
     return {
-        "track_key": track["track_key"],
-        "track": track,
-        "title": track["title"],
-        "artist": track["artist"],
-        "album": track["album"],
-        "cover": track["cover"],
-        "cover_url": track["cover_url"],
-        "favorited": track["favorited"],
-        "has_lyrics": get_lyrics(track["track_key"]) is not None,
-        "genres": [],
+        **payload,
+        "albums": albums,
+        "lastfm_configured": bool(LASTFM_API_KEY),
     }
+
+
+@app.post("/api/enrich", status_code=202)
+def enrich(payload: EnrichRequest):
+    track_key = payload.track_key.strip()
+    artist_id = payload.artist_id.strip()
+    album_id = payload.album_id.strip()
+
+    if track_key:
+        return _start_enrich("track", track_key, force=payload.force)
+    if artist_id:
+        return _start_enrich("artist", artist_id, force=payload.force)
+    if album_id:
+        return _start_enrich("album", album_id, force=payload.force)
+    return _start_enrich("backfill", "", force=payload.force)
+
+
+@app.get("/api/enrich/status")
+def enrichment_status():
+    return _enrich_snapshot()
 
 
 @app.get("/api/stream/{relpath:path}")

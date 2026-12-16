@@ -1,5 +1,6 @@
 """SQLite cache for artist previews and download state."""
 
+import json
 import sqlite3
 import threading
 import time
@@ -93,11 +94,68 @@ def init_db():
                     source_url TEXT
                 )
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS track_meta (
+                    track_key TEXT PRIMARY KEY,
+                    release_date TEXT,
+                    isrc TEXT,
+                    language TEXT,
+                    label TEXT,
+                    country TEXT,
+                    raw_json TEXT,
+                    source TEXT,
+                    fetched_at INTEGER,
+                    negative INTEGER DEFAULT 0
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS genres (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT UNIQUE NOT NULL
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS track_genres (
+                    track_key TEXT NOT NULL,
+                    genre_id INTEGER NOT NULL,
+                    source TEXT NOT NULL,
+                    weight REAL DEFAULT 1,
+                    PRIMARY KEY (track_key, genre_id, source)
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS artist_meta (
+                    artist_id TEXT PRIMARY KEY,
+                    bio TEXT,
+                    image_url TEXT,
+                    country TEXT,
+                    area TEXT,
+                    tags_json TEXT,
+                    similar_json TEXT,
+                    fetched_at INTEGER,
+                    negative INTEGER DEFAULT 0
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS album_meta (
+                    album_id TEXT PRIMARY KEY,
+                    release_date TEXT,
+                    label TEXT,
+                    country TEXT,
+                    tags_json TEXT,
+                    fetched_at INTEGER,
+                    negative INTEGER DEFAULT 0
+                )
+            """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_albums_artist ON albums (artist_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_album ON tracks (album_id)")
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_playlist_tracks_position "
                 "ON playlist_tracks (playlist_id, position)"
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_track_genres_track "
+                "ON track_genres (track_key)"
             )
             conn.commit()
             logger.info("Database initialized at %s", DB_PATH)
@@ -188,7 +246,9 @@ def get_track_metadata():
     conn = get_connection()
     try:
         rows = conn.execute(
-            """SELECT artists.name AS artist, albums.title AS album,
+            """SELECT artists.id AS artist_id, artists.name AS artist,
+                      albums.id AS album_id, albums.title AS album,
+                      albums.type AS album_type, albums.year AS album_year,
                       tracks.id, tracks.title, tracks.duration
                FROM tracks
                JOIN albums ON tracks.album_id = albums.id
@@ -206,9 +266,50 @@ def get_track_metadata():
             row["album"].casefold(),
             row["title"].casefold(),
         )
-        result.setdefault(key, {"id": row["id"], "duration": row["duration"]})
+        result.setdefault(key, {
+            "id": row["id"],
+            "duration": row["duration"],
+            "artist_id": row["artist_id"],
+            "album_id": row["album_id"],
+            "album_type": row["album_type"],
+            "year": row["album_year"],
+        })
 
     return result
+
+
+def get_cached_track(track_id):
+    """Return title/artist/album metadata for a cached MusicBrainz track ID."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT tracks.id, tracks.title, tracks.duration,
+                      albums.id AS album_id, albums.title AS album,
+                      albums.type AS album_type, albums.year AS year,
+                      artists.id AS artist_id, artists.name AS artist
+               FROM tracks
+               JOIN albums ON tracks.album_id = albums.id
+               JOIN artists ON albums.artist_id = artists.id
+               WHERE tracks.id = ?""",
+            (track_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if not row:
+        return None
+
+    return {
+        "id": row["id"],
+        "title": row["title"],
+        "artist": row["artist"],
+        "album": row["album"],
+        "duration": row["duration"],
+        "album_id": row["album_id"],
+        "album_type": row["album_type"],
+        "year": row["year"],
+        "artist_id": row["artist_id"],
+    }
 
 
 def get_lyrics(track_key):
@@ -281,6 +382,348 @@ def save_lyrics(
             conn.close()
 
     return get_lyrics(track_key)
+
+
+def _json_text(value):
+    if value is None or isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False)
+
+
+def get_track_meta(track_key):
+    """Return cached metadata for a track key, or None."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT track_key, release_date, isrc, language, label, country,
+                      raw_json, source, fetched_at, negative
+               FROM track_meta WHERE track_key = ?""",
+            (track_key,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if not row:
+        return None
+
+    return {
+        "track_key": row["track_key"],
+        "release_date": row["release_date"],
+        "isrc": row["isrc"],
+        "language": row["language"],
+        "label": row["label"],
+        "country": row["country"],
+        "raw_json": row["raw_json"],
+        "source": row["source"],
+        "fetched_at": row["fetched_at"],
+        "negative": bool(row["negative"]),
+    }
+
+
+def save_track_meta(track_key, data=None, source="musicbrainz", negative=False):
+    """Insert or replace cached track metadata."""
+    data = data or {}
+    now = int(time.time())
+
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute(
+                """INSERT INTO track_meta (
+                       track_key, release_date, isrc, language, label, country,
+                       raw_json, source, fetched_at, negative
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(track_key) DO UPDATE SET
+                       release_date = excluded.release_date,
+                       isrc = excluded.isrc,
+                       language = excluded.language,
+                       label = excluded.label,
+                       country = excluded.country,
+                       raw_json = excluded.raw_json,
+                       source = excluded.source,
+                       fetched_at = excluded.fetched_at,
+                       negative = excluded.negative""",
+                (
+                    track_key,
+                    data.get("release_date"),
+                    data.get("isrc"),
+                    data.get("language"),
+                    data.get("label"),
+                    data.get("country"),
+                    _json_text(data.get("raw_json")),
+                    data.get("source") or source,
+                    int(data.get("fetched_at") or now),
+                    int(bool(negative)),
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return get_track_meta(track_key)
+
+
+def get_artist_meta(artist_id):
+    """Return cached artist metadata, or None."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT artist_id, bio, image_url, country, area, tags_json,
+                      similar_json, fetched_at, negative
+               FROM artist_meta WHERE artist_id = ?""",
+            (artist_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if not row:
+        return None
+
+    return {
+        "artist_id": row["artist_id"],
+        "bio": row["bio"],
+        "image_url": row["image_url"],
+        "country": row["country"],
+        "area": row["area"],
+        "tags_json": row["tags_json"],
+        "similar_json": row["similar_json"],
+        "fetched_at": row["fetched_at"],
+        "negative": bool(row["negative"]),
+    }
+
+
+def save_artist_meta(artist_id, data=None, negative=False):
+    """Insert or replace cached artist metadata."""
+    data = data or {}
+    now = int(time.time())
+
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute(
+                """INSERT INTO artist_meta (
+                       artist_id, bio, image_url, country, area, tags_json,
+                       similar_json, fetched_at, negative
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(artist_id) DO UPDATE SET
+                       bio = excluded.bio,
+                       image_url = excluded.image_url,
+                       country = excluded.country,
+                       area = excluded.area,
+                       tags_json = excluded.tags_json,
+                       similar_json = excluded.similar_json,
+                       fetched_at = excluded.fetched_at,
+                       negative = excluded.negative""",
+                (
+                    artist_id,
+                    data.get("bio"),
+                    data.get("image_url"),
+                    data.get("country"),
+                    data.get("area"),
+                    _json_text(data.get("tags_json")),
+                    _json_text(data.get("similar_json")),
+                    int(data.get("fetched_at") or now),
+                    int(bool(negative)),
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return get_artist_meta(artist_id)
+
+
+def get_album_meta(album_id):
+    """Return cached album metadata, or None."""
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            """SELECT album_id, release_date, label, country, tags_json,
+                      fetched_at, negative
+               FROM album_meta WHERE album_id = ?""",
+            (album_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if not row:
+        return None
+
+    return {
+        "album_id": row["album_id"],
+        "release_date": row["release_date"],
+        "label": row["label"],
+        "country": row["country"],
+        "tags_json": row["tags_json"],
+        "fetched_at": row["fetched_at"],
+        "negative": bool(row["negative"]),
+    }
+
+
+def save_album_meta(album_id, data=None, negative=False):
+    """Insert or replace cached album metadata."""
+    data = data or {}
+    now = int(time.time())
+
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute(
+                """INSERT INTO album_meta (
+                       album_id, release_date, label, country, tags_json,
+                       fetched_at, negative
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(album_id) DO UPDATE SET
+                       release_date = excluded.release_date,
+                       label = excluded.label,
+                       country = excluded.country,
+                       tags_json = excluded.tags_json,
+                       fetched_at = excluded.fetched_at,
+                       negative = excluded.negative""",
+                (
+                    album_id,
+                    data.get("release_date"),
+                    data.get("label"),
+                    data.get("country"),
+                    _json_text(data.get("tags_json")),
+                    int(data.get("fetched_at") or now),
+                    int(bool(negative)),
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return get_album_meta(album_id)
+
+
+def get_track_genres(track_key):
+    """Return canonical genre names for a track, strongest first."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """SELECT genres.name, MAX(track_genres.weight) AS weight
+               FROM track_genres
+               JOIN genres ON genres.id = track_genres.genre_id
+               WHERE track_genres.track_key = ?
+               GROUP BY genres.name
+               ORDER BY weight DESC, genres.name COLLATE NOCASE""",
+            (track_key,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    return [row["name"] for row in rows]
+
+
+def set_track_genres(track_key, items):
+    """Replace a track's genres; items are names or {name, source, weight}."""
+    entries = []
+    for item in items or []:
+        if isinstance(item, dict):
+            name = str(item.get("name") or "").strip()
+            source = str(item.get("source") or "musicbrainz").strip() or "musicbrainz"
+            try:
+                weight = float(item.get("weight", 1))
+            except (TypeError, ValueError):
+                weight = 1.0
+        else:
+            name = str(item or "").strip()
+            source = "musicbrainz"
+            weight = 1.0
+        if name:
+            entries.append((name, source, weight))
+
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute("DELETE FROM track_genres WHERE track_key = ?", (track_key,))
+            for name, source, weight in entries:
+                conn.execute(
+                    "INSERT OR IGNORE INTO genres (name) VALUES (?)", (name,)
+                )
+                genre_id = conn.execute(
+                    "SELECT id FROM genres WHERE name = ?", (name,)
+                ).fetchone()["id"]
+                conn.execute(
+                    """INSERT INTO track_genres (track_key, genre_id, source, weight)
+                       VALUES (?, ?, ?, ?)
+                       ON CONFLICT(track_key, genre_id, source) DO UPDATE SET
+                           weight = excluded.weight""",
+                    (track_key, genre_id, source, weight),
+                )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return get_track_genres(track_key)
+
+
+def get_all_genres():
+    """Return all known canonical genre names."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            "SELECT name FROM genres ORDER BY name COLLATE NOCASE"
+        ).fetchall()
+    finally:
+        conn.close()
+    return [row["name"] for row in rows]
+
+
+def find_artist_id_by_name(name):
+    """Resolve a known MusicBrainz artist ID from cached tables."""
+    target = (name or "").strip().casefold()
+    if not target:
+        return None
+
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT id FROM artists WHERE name = ? COLLATE NOCASE", (name.strip(),)
+        ).fetchone()
+        if row:
+            return row["id"]
+
+        rows = conn.execute(
+            "SELECT artist_id, tags_json FROM artist_meta"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    for row in rows:
+        try:
+            tags = json.loads(row["tags_json"] or "")
+        except (TypeError, ValueError):
+            continue
+        if (
+            isinstance(tags, dict)
+            and str(tags.get("name") or "").strip().casefold() == target
+        ):
+            return row["artist_id"]
+    return None
+
+
+def get_local_track_mapping():
+    """Return {relpath: track_key} recorded when local keys were enriched."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """SELECT track_key, raw_json FROM track_meta
+               WHERE raw_json LIKE '%local_relpath%'"""
+        ).fetchall()
+    finally:
+        conn.close()
+
+    mapping = {}
+    for row in rows:
+        try:
+            raw = json.loads(row["raw_json"] or "")
+        except (TypeError, ValueError):
+            continue
+        if isinstance(raw, dict) and raw.get("local_relpath"):
+            mapping[raw["local_relpath"]] = row["track_key"]
+    return mapping
 
 
 def migrate_track_ids(mapping):
@@ -356,6 +799,48 @@ def migrate_track_ids(mapping):
                                WHERE playlist_id = ? AND track_id = ?""",
                             (position, playlist_id, row["track_id"]),
                         )
+
+                for table in ("lyrics", "track_meta"):
+                    old_row = conn.execute(
+                        f"SELECT 1 FROM {table} WHERE track_key = ?", (old,)
+                    ).fetchone()
+                    if not old_row:
+                        continue
+                    new_row = conn.execute(
+                        f"SELECT 1 FROM {table} WHERE track_key = ?", (new,)
+                    ).fetchone()
+                    if new_row:
+                        conn.execute(
+                            f"DELETE FROM {table} WHERE track_key = ?", (old,)
+                        )
+                    else:
+                        conn.execute(
+                            f"UPDATE {table} SET track_key = ? WHERE track_key = ?",
+                            (new, old),
+                        )
+                    changed += 1
+
+                genre_rows = conn.execute(
+                    """SELECT genre_id, source FROM track_genres
+                       WHERE track_key = ?""",
+                    (old,),
+                ).fetchall()
+                for row in genre_rows:
+                    conn.execute(
+                        """INSERT OR IGNORE INTO track_genres (
+                               track_key, genre_id, source, weight
+                           )
+                           SELECT ?, genre_id, source, weight
+                           FROM track_genres
+                           WHERE track_key = ? AND genre_id = ? AND source = ?""",
+                        (new, old, row["genre_id"], row["source"]),
+                    )
+                    conn.execute(
+                        """DELETE FROM track_genres
+                           WHERE track_key = ? AND genre_id = ? AND source = ?""",
+                        (old, row["genre_id"], row["source"]),
+                    )
+                    changed += 1
 
             conn.commit()
         except Exception:
@@ -877,6 +1362,74 @@ if __name__ == "__main__":
             ("madvillain", "madvillainy", "meat grinder")
         ]["id"] == "track-2"
 
+        assert get_track_meta("track-1") is None
+        track_meta = save_track_meta(
+            "track-1",
+            {
+                "release_date": "2004-03-23",
+                "isrc": "USXX10000001",
+                "language": "eng",
+                "label": "Stones Throw",
+                "country": "US",
+                "raw_json": '{"ok": true}',
+            },
+            source="musicbrainz",
+        )
+        assert track_meta["release_date"] == "2004-03-23"
+        assert track_meta["label"] == "Stones Throw"
+        assert track_meta["negative"] is False
+        save_track_meta("negative-track", negative=True)
+        assert get_track_meta("negative-track")["negative"] is True
+
+        assert get_artist_meta("artist-1") is None
+        artist_meta = save_artist_meta(
+            "artist-1",
+            {
+                "bio": "Producer",
+                "image_url": "https://example.com/artist.jpg",
+                "country": "US",
+                "area": "New York",
+                "tags_json": ["Hip-Hop"],
+                "similar_json": [{"name": "MF DOOM"}],
+            },
+        )
+        assert artist_meta["bio"] == "Producer"
+        assert artist_meta["similar_json"] == '[{"name": "MF DOOM"}]'
+        assert save_artist_meta("artist-2", negative=True)["negative"] is True
+
+        assert get_album_meta("rg-1") is None
+        album_meta = save_album_meta(
+            "rg-1",
+            {
+                "release_date": "2004-03-23",
+                "label": "Stones Throw",
+                "country": "US",
+                "tags_json": ["Hip-Hop"],
+            },
+        )
+        assert album_meta["label"] == "Stones Throw"
+        assert save_album_meta("rg-2", negative=True)["negative"] is True
+
+        assert get_track_genres("track-1") == []
+        assert set_track_genres(
+            "track-1",
+            [
+                {"name": "Hip-Hop", "source": "musicbrainz", "weight": 1.0},
+                {"name": "Jazz", "source": "lastfm", "weight": 0.5},
+                "Hip-Hop",
+            ],
+        ) == ["Hip-Hop", "Jazz"]
+        assert get_all_genres() == ["Hip-Hop", "Jazz"]
+        set_track_genres("track-2", ["Jazz"])
+        assert get_track_genres("track-2") == ["Jazz"]
+        assert get_all_genres() == ["Hip-Hop", "Jazz"]
+
+        save_track_meta(
+            "mbid-local",
+            {"raw_json": '{"local_relpath": "Artist/Album/Track.mp3"}'},
+        )
+        assert get_local_track_mapping()["Artist/Album/Track.mp3"] == "mbid-local"
+
         assert get_lyrics("track-1") is None
         assert save_lyrics(
             "track-1",
@@ -904,5 +1457,15 @@ if __name__ == "__main__":
         assert "Adele/25/Hello.mp3" not in get_favorites()
         assert is_favorite("track-1")
         assert get_playlist(legacy["id"])["track_ids"] == ["track-1"]
+
+        save_lyrics("legacy-key", "lrclib", None, "Old", False, False, None)
+        save_track_meta("legacy-key", {"release_date": "1999"})
+        set_track_genres("legacy-key", ["Rock"])
+        migrate_track_ids({"legacy-key": "new-key"})
+        assert get_lyrics("legacy-key") is None
+        assert get_lyrics("new-key")["plain"] == "Old"
+        assert get_track_meta("legacy-key") is None
+        assert get_track_meta("new-key")["release_date"] == "1999"
+        assert get_track_genres("new-key") == ["Rock"]
 
         print("database self-check OK")
