@@ -1,4 +1,4 @@
-"""Logging configuration for LinkThatArtist."""
+"""Logging configuration for yt-music-downloader."""
 
 import logging
 import logging.handlers

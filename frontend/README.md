@@ -1,4 +1,4 @@
-# LinkThatArtist frontend
+# yt-music-downloader frontend
 
 Vue 3 SPA built with Vite and Tailwind CSS v4. The Spotify-style dark theme tokens live in `src/style.css` under `@theme`.
 

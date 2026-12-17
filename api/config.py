@@ -1,4 +1,4 @@
-"""Settings for the LinkThatArtist backend.
+"""Settings for the yt-music-downloader backend.
 
 Precedence: CLI flags (handled by the entry points) > environment variables
 > api/config.toml (or LTA_CONFIG) > defaults. Relative paths resolve from the

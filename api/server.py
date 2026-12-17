@@ -1,4 +1,4 @@
-"""LinkThatArtist REST API."""
+"""yt-music-downloader REST API."""
 
 import argparse
 import os
@@ -102,7 +102,7 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="LinkThatArtist API",
+    title="yt-music-downloader API",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -898,7 +898,7 @@ def jobs():
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Run the LinkThatArtist REST API.")
+    parser = argparse.ArgumentParser(description="Run the yt-music-downloader REST API.")
     parser.add_argument("--host", default=SERVER_HOST, help="Bind address (default: %(default)s)")
     parser.add_argument("--port", type=int, default=SERVER_PORT, help="Port (default: %(default)s)")
     parser.add_argument(
@@ -920,7 +920,7 @@ def main():
         configure_library(args.downloads)
 
     logger.info(
-        f"LinkThatArtist API: http://{args.host}:{args.port}  "
+        f"yt-music-downloader API: http://{args.host}:{args.port}  "
         f"(staging: {STAGING_ROOT}, library: {LIBRARY_ROOT})"
     )
 

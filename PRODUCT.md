@@ -12,7 +12,7 @@ The project owner plus a few friends and family, each running the app themselves
 
 ## Product Purpose
 
-LinkThatArtist builds a local music library from the open web. Given an artist name or a YouTube URL, it walks the artist's MusicBrainz discography, downloads the matching audio, tags it with real metadata and cover art, and serves the resulting files in a Spotify-style local web player. Success is a complete catalog acquired with minimal clicks, files that stay useful outside the app, and playback that needs no other software.
+yt-music-downloader builds a local music library from the open web. Given an artist name or a YouTube URL, it walks the artist's MusicBrainz discography, downloads the matching audio, tags it with real metadata and cover art, and serves the resulting files in a Spotify-style local web player. Success is a complete catalog acquired with minimal clicks, files that stay useful outside the app, and playback that needs no other software.
 
 ## Positioning
 
@@ -36,7 +36,7 @@ Run from two terminals: FastAPI backend on 127.0.0.1:8000 and Vite frontend on 1
 
 ## Brand Commitments
 
-The name LinkThatArtist. The established visual identity is a Spotify-style dark theme (per README); its exact palette and typography belong to the design system, not this file. The product voice is plain and functional.
+The name yt-music-downloader. The established visual identity is a Spotify-style dark theme (per README); its exact palette and typography belong to the design system, not this file. The product voice is plain and functional.
 
 ## Evidence on Hand
 

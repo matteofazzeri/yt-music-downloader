@@ -1,4 +1,4 @@
-# LinkThatArtist - Planned Updates Roadmap
+# yt-music-downloader - Planned Updates Roadmap
 
 Questo documento traccia le funzionalità discusse e pianificate per l'evoluzione dell'applicazione da semplice downloader a un vero e proprio player musicale locale (stile Spotify) con un backend intelligente.
 

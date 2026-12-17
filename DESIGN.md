@@ -1,5 +1,5 @@
 ---
-name: LinkThatArtist
+name: yt-music-downloader
 description: A dark, Spotify-style local music library that turns an artist into tagged MP3s and plays them back.
 colors:
   spotify-green: "#1db954"
@@ -110,13 +110,13 @@ components:
     rounded: "{rounded.full}"
     padding: "2px 8px"
 ---
-# Design System: LinkThatArtist
+# Design System: yt-music-downloader
 
 ## Overview
 
 **Creative North Star: "The Record Shelf"**
 
-LinkThatArtist is a dim listening room with a record shelf down the side. The collection is always visible, browsable, and owned; warmth comes from album art and the act of collecting rather than from wood, paper, or texture. The shelf is an organizing metaphor, not a material one.
+yt-music-downloader is a dim listening room with a record shelf down the side. The collection is always visible, browsable, and owned; warmth comes from album art and the act of collecting rather than from wood, paper, or texture. The shelf is an organizing metaphor, not a material one.
 
 The interface is a Spotify-style dark shell: an ink-black sidebar, a charcoal canvas, slightly lighter panels, white type, and one saturated green signal. Chrome stays quiet so covers and track names carry the room. Loud color, neon glow, glassmorphism, and literal skeuomorphism are explicitly rejected; depth is tonal, not atmospheric.
 
