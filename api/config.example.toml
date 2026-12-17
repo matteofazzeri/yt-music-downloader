@@ -1,0 +1,47 @@
+# Copy to api/config.toml and edit. Relative paths resolve from the repo root.
+# Environment variables override this file; CLI flags override both.
+
+[server]
+host = "127.0.0.1"
+port = 8000
+cors_origins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
+]
+
+[paths]
+# Local download target.
+staging_dir = "downloads"
+# What the app (and Jellyfin) scans. Empty means use staging_dir.
+# Windows mapped drive: "Z:/Music/yt-music-downloader"
+# Windows UNC:          '\\NAS\Music\yt-music-downloader'
+# WSL mount:            "/mnt/z/Music/yt-music-downloader"
+library_dir = ""
+db_path = "library.db"
+logs_dir = "logs"
+
+[library]
+# Copy each finished/tagged MP3 from staging to library.
+copy_to_library = false
+# Delete the staging copy only after a successful copy.
+delete_staging_after_copy = false
+# skip | overwrite
+copy_existing = "skip"
+
+[lyrics]
+provider = "lrclib"
+user_agent = "yt-music-downloader/1.0"
+# Seconds before an on-demand lyrics lookup is abandoned.
+timeout = 8
+
+[metadata]
+# Sent to MusicBrainz; throttled to about one request per second.
+mb_user_agent = "yt-music-downloader/1.0"
+# Optional free Last.fm API key. Without it only MusicBrainz metadata is stored.
+lastfm_api_key = ""
+# Days before cached (including negative) metadata is retried.
+cache_ttl_days = 30
+# Max tracks enriched per API backfill request.
+enrich_batch = 20

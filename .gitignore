@@ -27,6 +27,16 @@ share/python-wheels/
 *.egg
 MANIFEST
 
+# Logs
+logs/
+
+# Database
+library.db
+library.db-*
+
+# Local backend config
+api/config.toml
+
 # PyInstaller
 #  Usually these files are written by a python script from a template
 #  before PyInstaller builds the exe, so as to inject date/other infos into it.
@@ -61,10 +71,6 @@ cover/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
-
-# Flask stuff:
-instance/
-.webassets-cache
 
 # Scrapy stuff:
 .scrapy
@@ -178,3 +184,4 @@ cython_debug/
 graphify-out/*
 !graphify-out/graph.json
 
+.opencode/

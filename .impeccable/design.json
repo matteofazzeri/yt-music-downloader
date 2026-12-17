@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T20:12:21Z",
+  "title": "Design System: yt-music-downloader",
+  "extensions": {
+    "colorMeta": {
+      "spotify-green": {
+        "role": "primary",
+        "displayName": "Spotify Green",
+        "canonical": "#1db954",
+        "tonalRamp": ["#052e16", "#064e24", "#0a6b32", "#0e8a41", "#1db954", "#4acb75", "#83dfa2", "#c4f2d2"]
+      },
+      "spotify-green-bright": {
+        "role": "primary-hover",
+        "displayName": "Spotify Green Bright",
+        "canonical": "#1ed760",
+        "tonalRamp": ["#052e16", "#064e24", "#0a6b32", "#0e8a41", "#1ed760", "#4ce27f", "#86eea9", "#c6f8d5"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink Black",
+        "canonical": "#000000",
+        "tonalRamp": ["#000000", "#0a0a0a", "#141414", "#1f1f1f", "#2e2e2e", "#454545", "#6e6e6e", "#a8a8a8"]
+      },
+      "charcoal": {
+        "role": "neutral",
+        "displayName": "Charcoal",
+        "canonical": "#121212",
+        "tonalRamp": ["#000000", "#080808", "#0e0e0e", "#121212", "#1c1c1c", "#2a2a2a", "#3d3d3d", "#6a6a6a"]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel Charcoal",
+        "canonical": "#181818",
+        "tonalRamp": ["#0b0b0b", "#111111", "#181818", "#202020", "#2c2c2c", "#404040", "#5c5c5c", "#8a8a8a"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Gray",
+        "canonical": "#b3b3b3",
+        "tonalRamp": ["#3d3d3d", "#5c5c5c", "#7a7a7a", "#969696", "#b3b3b3", "#c9c9c9", "#dedede", "#f2f2f2"]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#4d4d4d", "#6b6b6b", "#8a8a8a", "#a8a8a8", "#c7c7c7", "#e0e0e0", "#f0f0f0", "#ffffff"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Album titles only; 36px black with tight tracking."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles across Home, Artists, and Search."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section subheads, card titles, and the modal artist name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Track rows, inputs, buttons, and player metadata."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase, widely tracked section eyebrows."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift-play",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Hover play button over card artwork (Tailwind shadow-lg)."
+      },
+      {
+        "name": "cover-lift",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Album cover in the album header (Tailwind shadow-xl)."
+      },
+      {
+        "name": "modal-lift",
+        "value": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+        "purpose": "Preview modal over the dimmed room (Tailwind shadow-2xl)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default transition timing for hover, focus, and color changes."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Default transition duration."
+      },
+      {
+        "name": "hover-scale",
+        "value": "scale(1.05)",
+        "purpose": "Play button and card play button hover lift."
+      },
+      {
+        "name": "spinner",
+        "value": "spin 1s linear infinite",
+        "purpose": "Search-in-progress spinner."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Green action button for submit, download, and confirmation.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Download selected</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: var(--color-accent, #1db954); color: #000; font: 600 14px/1.4 \"Inter\", \"Segoe UI\", system-ui, sans-serif; padding: 8px 12px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: var(--color-accent-hover, #1ed760); } .ds-btn-primary:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet text button for cancel and back actions.",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\">Cancel</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--color-muted, #b3b3b3); font: 400 14px/1.4 \"Inter\", \"Segoe UI\", system-ui, sans-serif; padding: 8px 12px; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-ghost:hover { background: rgba(255, 255, 255, 0.05); color: #fff; } .ds-btn-ghost:focus-visible { outline: 2px solid var(--color-accent, #1db954); outline-offset: 2px; } .ds-btn-ghost:active { color: #fff; } .ds-btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Pill search field in the sticky header.",
+      "html": "<input class=\"ds-input-search\" type=\"search\" placeholder=\"Search songs, albums, artists\" aria-label=\"Search songs, albums, artists\">",
+      "css": ".ds-input-search { width: 100%; max-width: 576px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 9999px; background: var(--color-panel, #181818); color: #fff; font: 400 14px/1.5 \"Inter\", \"Segoe UI\", system-ui, sans-serif; padding: 8px 16px; outline: none; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input-search::placeholder { color: var(--color-muted, #b3b3b3); } .ds-input-search:focus { border-color: var(--color-accent, #1db954); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Inset text field for the artist name or YouTube URL.",
+      "html": "<input class=\"ds-input-field\" type=\"text\" placeholder=\"Artist name\" aria-label=\"Artist name\">",
+      "css": ".ds-input-field { width: 100%; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 6px; background: rgba(0, 0, 0, 0.3); color: #fff; font: 400 14px/1.5 \"Inter\", \"Segoe UI\", system-ui, sans-serif; padding: 8px 12px; outline: none; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input-field::placeholder { color: var(--color-muted, #b3b3b3); } .ds-input-field:focus { border-color: var(--color-accent, #1db954); } .ds-input-field:disabled { opacity: 0.6; cursor: not-allowed; }"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Sidebar navigation button; active state uses the nav-item-active token.",
+      "html": "<button class=\"ds-nav-item ds-nav-item--active\" type=\"button\">Home</button>\n<button class=\"ds-nav-item\" type=\"button\">Artists</button>",
+      "css": ".ds-nav-item { display: block; width: 100%; border: 0; border-radius: 6px; background: transparent; color: var(--color-muted, #b3b3b3); font: 500 14px/1.5 \"Inter\", \"Segoe UI\", system-ui, sans-serif; padding: 8px 12px; text-align: left; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-nav-item:hover { background: rgba(255, 255, 255, 0.05); color: #fff; } .ds-nav-item:focus-visible { outline: 2px solid var(--color-accent, #1db954); outline-offset: 2px; } .ds-nav-item--active { background: rgba(255, 255, 255, 0.1); color: #fff; }"
+    },
+    {
+      "name": "Track Row",
+      "kind": "custom",
+      "refersTo": "track-row",
+      "description": "Dense shelf row with index, title, metadata, and duration.",
+      "html": "<button class=\"ds-track-row\" type=\"button\">\n  <span class=\"ds-track-row__index\">1</span>\n  <span class=\"ds-track-row__main\">\n    <span class=\"ds-track-row__title\">Lose Yourself <span class=\"ds-track-row__check\" aria-label=\"Downloaded\">✓</span></span>\n  </span>\n  <span class=\"ds-track-row__meta\">Eminem</span>\n  <span class=\"ds-track-row__time\">5:26</span>\n</button>",
+      "css": ".ds-track-row { display: flex; width: 100%; align-items: center; gap: 16px; border: 0; border-radius: 6px; background: transparent; color: #fff; padding: 8px 12px; text-align: left; font: 400 14px/1.5 \"Inter\", \"Segoe UI\", system-ui, sans-serif; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-track-row:hover { background: rgba(255, 255, 255, 0.1); } .ds-track-row:focus-visible { outline: 2px solid var(--color-accent, #1db954); outline-offset: -2px; } .ds-track-row__index { width: 24px; flex: 0 0 24px; text-align: right; font-size: 12px; color: var(--color-muted, #b3b3b3); font-variant-numeric: tabular-nums; } .ds-track-row__main { min-width: 0; flex: 1; } .ds-track-row__title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; } .ds-track-row__check { color: var(--color-accent, #1db954); } .ds-track-row__meta { width: 25%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted, #b3b3b3); } .ds-track-row__time { width: 48px; flex: 0 0 48px; text-align: right; font-size: 12px; color: var(--color-muted, #b3b3b3); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Media Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Artist or album card with artwork, title, and meta.",
+      "html": "<article class=\"ds-card\">\n  <div class=\"ds-card__art\" aria-hidden=\"true\">♪</div>\n  <h3 class=\"ds-card__title\">Eminem</h3>\n  <p class=\"ds-card__meta\">12 albums · 148 tracks</p>\n</article>",
+      "css": ".ds-card { border-radius: 12px; background: var(--color-panel, #181818); color: #fff; padding: 16px; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-card:hover { background: rgba(255, 255, 255, 0.1); } .ds-card__art { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; margin-bottom: 16px; overflow: hidden; border-radius: 8px; background: linear-gradient(135deg, #047857, #18181b); font-size: 48px; color: rgba(255, 255, 255, 0.2); } .ds-card__title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px/1.5 \"Inter\", \"Segoe UI\", system-ui, sans-serif; } .ds-card__meta { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted, #b3b3b3); font: 400 14px/1.5 \"Inter\", \"Segoe UI\", system-ui, sans-serif; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Job state pill in queued, running, done, and error variants.",
+      "html": "<span class=\"ds-chip\">Queued</span>\n<span class=\"ds-chip ds-chip--running\">Running</span>\n<span class=\"ds-chip ds-chip--done\">Done</span>\n<span class=\"ds-chip ds-chip--error\">Error</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; border-radius: 9999px; padding: 2px 8px; background: rgba(255, 255, 255, 0.1); color: var(--color-muted, #b3b3b3); font: 600 12px/1.4 \"Inter\", \"Segoe UI\", system-ui, sans-serif; } .ds-chip--running { background: rgba(251, 191, 36, 0.15); color: #fcd34d; } .ds-chip--done { background: rgba(29, 185, 84, 0.15); color: var(--color-accent, #1db954); } .ds-chip--error { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }"
+    },
+    {
+      "name": "Player Play Button",
+      "kind": "custom",
+      "description": "White circular play/pause control in the player bar.",
+      "html": "<button class=\"ds-play-button\" type=\"button\" aria-label=\"Play\">▶</button>",
+      "css": ".ds-play-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 9999px; background: #fff; color: #000; font-size: 14px; cursor: pointer; transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-play-button:hover { transform: scale(1.05); } .ds-play-button:focus-visible { outline: 2px solid var(--color-accent, #1db954); outline-offset: 2px; } .ds-play-button:active { transform: scale(0.97); } .ds-play-button:disabled { opacity: 0.4; cursor: not-allowed; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Record Shelf",
+    "overview": "yt-music-downloader is a dim listening room with a record shelf down the side. The collection is always visible, browsable, and owned; warmth comes from album art and the act of collecting rather than from wood, paper, or texture. The shelf is an organizing metaphor, not a material one.\n\nThe interface is a Spotify-style dark shell: an ink-black sidebar, a charcoal canvas, slightly lighter panels, white type, and one saturated green signal. Chrome stays quiet so covers and track names carry the room. Loud color, neon glow, glassmorphism, and literal skeuomorphism are explicitly rejected; depth is tonal, not atmospheric.\n\nInteraction is direct and physical in feel: click a row to play, hover artwork to reveal a green play button, open a release to select tracks. Surfaces are soft and generous where artwork and section headers live, and compact in dense track lists.",
+    "keyCharacteristics": [
+      "One green signal (#1db954) for playback, download, confirmation, and focus; no second accent.",
+      "A three-step tonal stack: ink sidebar (#000000), charcoal canvas (#121212), panel (#181818).",
+      "White primary type, muted gray (#b3b3b3) metadata, and uppercase tracked eyebrows.",
+      "Flat surfaces separated by 1px white/5–white/10 hairlines; shadows only for artwork, hover play, and the modal.",
+      "Artwork leads; chrome recedes."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "Green means action or confirmed state: play, download, downloaded, active shuffle/repeat, focus. Never use it decoratively or for large surfaces.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tonal Stack Rule",
+        "body": "Build hierarchy by stepping #000000 → #121212 → #181818, not by adding color or shadow.",
+        "section": "colors"
+      },
+      {
+        "name": "The Eyebrow Rule",
+        "body": "Uppercase, widely tracked labels introduce sections and panels; they never carry body copy.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fixed Frame Rule",
+        "body": "The sidebar and player never scroll away; only the shelf (main content) moves.",
+        "section": "layout"
+      },
+      {
+        "name": "The Lift-Only Rule",
+        "body": "Shadows are reserved for things that visually lift off the shelf: artwork, hover play buttons, and the modal. Everything else gets a hairline border.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Cover Leads Rule",
+        "body": "Artwork gets the largest, softest shape on screen; controls stay at 6–12px radii so covers remain the hero.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Hover Reveals Play Rule",
+        "body": "Play controls on cards appear on hover and keyboard focus, with a visible focus ring; they are never the only way to open the card.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Do keep #1db954 for playback, download, confirmation, focus, and active toggles; use #1ed760 only for hover.",
+      "Do step surfaces through #000000 (sidebar), #121212 (canvas), and #181818 (panel), separated by white/5–white/10 hairlines.",
+      "Do use rounded-full for search, chips, and circular play controls; rounded-md for rows, buttons, and inputs; rounded-xl for cards.",
+      "Do set metadata in 12px muted gray and keep titles white at medium or semibold weight.",
+      "Do use uppercase eyebrows with 0.2–0.3em tracking to label sections.",
+      "Do reveal the green play FAB on hover and keyboard focus, with a visible focus ring.",
+      "Do use tabular numerals for track numbers, durations, counts, and times.",
+      "Do let album art carry color; placeholders may use the six named gradients, but chrome stays neutral."
+    ],
+    "donts": [
+      "Don't introduce a second accent hue; red and amber are status-only.",
+      "Don't use green for large backgrounds, decorative fills, or non-action text.",
+      "Don't add ambient shadows to cards or panels; lift only artwork, hover play, and the modal.",
+      "Don't use glassmorphism beyond the existing backdrop blur on the sticky header, player, and modal backdrop.",
+      "Don't use neon glows, glossy gradients, or literal wood/paper textures.",
+      "Don't set body copy in uppercase tracked labels or introduce a second typeface.",
+      "Don't exceed rounded-2xl or use pill shapes for large cards.",
+      "Don't use Tailwind palette colors for brand chrome; red/amber status states and artwork placeholder gradients are the only exceptions."
+    ]
+  }
+}

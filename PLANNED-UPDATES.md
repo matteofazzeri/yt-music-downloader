@@ -1,0 +1,187 @@
+# yt-music-downloader - Planned Updates Roadmap
+
+Questo documento traccia le funzionalità discusse e pianificate per l'evoluzione dell'applicazione da semplice downloader a un vero e proprio player musicale locale (stile Spotify) con un backend intelligente.
+
+## 📝 Fase 0: Logging e Monitoraggio (Prerequisito)
+
+Obiettivo: Implementare un sistema di log strutturato per monitorare le prestazioni, tracciare le chiamate API esterne e facilitare il debug, prima di introdurre il DB.
+
+- [X] **Setup Modulo Logger**: Creare `api/logger.py` usando il modulo standard `logging` di Python.
+- [X] **Output Multiplo**: Configurare il logger per scrivere sia su console (stdout) che su un file rotante (es. `logs/app.log` con `RotatingFileHandler` per evitare file infiniti).
+- [X] **Formattazione**: Ogni riga di log deve includere Data, Ora, Livello (INFO, WARNING, ERROR) e il modulo (es. `[2026-12-13 15:30:00] [INFO] [music.py] - Fetching album X`).
+- [X] **Refactoring**: Sostituire i `print()` sparsi nel codice con le chiamate `logger.info()`, `logger.error()`, ecc.
+- [X] **Log Specifici**:
+  - Aggiungere un log prima e dopo ogni richiesta a MusicBrainz (per misurare i tempi).
+  - Loggare il tempo totale impiegato da `preview_artist` alla fine della funzione.
+  - Loggare i task in background (inizio download, fine download, errori).
+
+## 🏗️ Fase 1: Database Locale e Caching (Backend)
+
+Obiettivo: Ridurre le chiamate alle API esterne (MusicBrainz/YouTube), velocizzare l'app e tenere traccia dello stato della libreria.
+
+- [X] **Setup SQLite**: Creare `api/database.py` e inizializzare `library.db`.
+- [X] **Schema Tabelle**:
+  - `artists`: `id`, `name`, `last_checked`, `check_interval` (per il demone), `image_url`.
+  - `albums`: `id`, `artist_id`, `title`, `type`, `year`, `cover_url`.
+  - `tracks`: `id`, `album_id`, `title`, `duration`, `file_path` (se scaricato), `is_downloaded`.
+- [X] **Caching Logic**: Modificare l'endpoint `/api/search` in `api/server.py`. Se l'artista è nel DB, restituire i dati da lì (istantaneo). Se non c'è, chiamare MusicBrainz, salvare nel DB e restituire.
+- [X] **Integrazione File Locali**: Aggiornare `download_audio()` in `music.py` per salvare il percorso del file (`file_path`) nel DB una volta completato il download.
+
+## 🔄 Fase 2: Ricerca Selettiva e Download (Full-Stack)
+
+Obiettivo: Implementare il flusso "Search -> Preview -> Select -> Download".
+
+- [X] **Backend**: Aggiungere `POST /api/search` che restituisce album e tracce senza scaricare.
+- [X] **Backend**: Modificare `POST /api/download` per accettare `{ "mode": "selection", "tracks": [...] }`.
+- [X] **Frontend**: Creare `PreviewModal.vue` o una vista dedicata per mostrare gli album trovati con checkbox e tracce espandibili.
+- [X] **Frontend**: Permettere l'invio della lista di tracce selezionate al backend.
+
+## ⏱️ Fase 3: Demone di Aggiornamento (Backend)
+
+Obiettivo: Controllare in background se ci sono nuovi album degli artisti nel DB.
+
+- [ ] **Setup Scheduler**: Aggiungere `APScheduler` (o un task asincrono in FastAPI) per eseguire un job periodico.
+- [ ] **Logica di Backoff Esponenziale**:
+  - Se non ci sono novità, raddoppiare `check_interval` (1 giorno -> 2 -> 4 -> 8 -> 16 -> max 30 giorni).
+  - Se ci sono nuovi album, resettare a 1 giorno e aggiornare il DB.
+- [ ] **Notifiche (Opzionale)**: Valutare come notificare l'utente (es. un badge nella UI).
+
+## ⚡ Fase 3.5: Coda di Pre-Fetch e Scheduling Intelligente (Backend)
+
+Obiettivo: Velocizzare la ricerca pre-caricando i dati in background durante i momenti di inattività, aggirando i limiti dell'API di MusicBrainz.
+
+- [ ] **Database**: Aggiungere la tabella `prefetch_queue` (`id`, `artist_name`, `status`, `created_at`).
+- [ ] **API**: Creare `POST /api/prefetch` per aggiungere artisti alla coda e `GET /api/prefetch` per vedere lo stato.
+- [ ] **Worker di Pre-Fetch**: Creare un task asincrono che consuma la coda. Questo worker deve:
+  - Chiamare `preview_artist` e salvare i risultati nel DB.
+  - Rispettare il rate-limit di MusicBrainz.
+- [ ] **Scheduling (Idle Detection)**:
+  - Tracciare l'ultima richiesta API dell'utente (`last_user_activity`).
+  - Il worker di pre-fetch processa la coda **solo** se l'utente è inattivo da più di 5 minuti.
+- [ ] **Scheduling (Quiet Hours)**:
+  - Configurare una fascia oraria (es. 02:00 - 06:00) in cui il worker può processare la coda a piena velocità, indipendentemente dall'attività dell'utente.
+- [ ] **UI (Frontend)**:
+  - Aggiungere un pulsante "Aggiungi alla coda in background" nella modale di ricerca.
+  - Una piccola sezione (o icona) che mostra lo stato della coda di pre-fetch (es. "3 artisti in attesa di analisi").
+
+## 🎵 Fase 4: Player e UX (Frontend)
+
+Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
+
+- [X] **Titolo Dinamico**: Aggiornare `document.title` con "Titolo - Artista" quando cambia la traccia.
+- [X] **Media Session API**: Integrare l'API in `Player.vue` per mostrare i controlli nativi di Windows/Linux e i metadati (artwork incluso).
+- [X] **Controlli Volume**: Aggiungere slider volume e pulsante Mute nel player.
+- [X] **Shuffle e Repeat**: Aggiungere la logica per riproduzione casuale e ripetizione (traccia/album).
+- [X] **Scorciatoie da Tastiera**: Implementare `Space` (Play/Pausa), `ArrowRight` (Next), `ArrowLeft` (Prev).
+- [X] **Brano in Riproduzione**: Evidenziare la traccia attiva in Home, Album, Ricerca, Artisti e Preview.
+- [X] **Coda Visiva**: Pannello laterale con la coda, salto diretto, rimozione dei brani non in riproduzione e riordino con frecce ↑/↓.
+- [X] **Indicatori UI**: Nella ricerca/viste album, mostrare un check verde per le tracce/album già scaricati.
+
+## ❤️ Fase 5: Funzionalità Extra
+
+- [X] **Liked Songs**: Aggiungere una tabella `favorites` nel DB e un cuore accanto a ogni traccia per salvare i brani preferiti in una playlist "Liked Songs".
+- [X] **Storage staging → library**: Separare la directory di download (staging) dalla libreria scansionata/riprodotta, con copia atomica configurabile (`copy_existing`, rimozione staging) e sync CLI (`--sync-library`).
+- [X] **SMB/Jellyfin**: Supportare path UNC o drive mappati come `library_dir`, con fallimenti di copia non bloccanti e riscansione Jellyfin manuale/schedulata documentata.
+- [ ] **Cover Art**: Implementare il recupero e il salvataggio delle immagini degli artisti e delle copertine degli album nel DB durante la ricerca. Se mancano (es. album non ancora scaricati), usare un gradiente colorato generato in base al nome dell'artista (già implementato parzialmente nel frontend). Copertine album fatte: `cover_url` popolato da Cover Art Archive in `preview_artist`, salvato nel DB, esposto da `/api/library` (con fallback dall'MBID) e usato in AlbumView/ArtistsView/SearchView con fallback gradiente; immagini artisti ancora mancanti.
+
+## 📁 Fase 6: Playlist Personalizzate (Full-Stack)
+
+Obiettivo: Permettere all'utente di creare raccolte musicali personalizzate (es. "Musica per lavorare", "Best of 2000s").
+
+- [X] **Database (Backend)**:
+  - Aggiungere la tabella `playlists`: `id`, `name`, `created_at`.
+  - Aggiungere la tabella `playlist_tracks`: `playlist_id`, `track_id`, `position` (intero per mantenere l'ordine), indice su `(playlist_id, position)`.
+- [X] **API (Backend)**:
+  - `GET /api/playlists`: Restituisce la lista di tutte le playlist.
+  - `POST /api/playlists`: Crea una nuova playlist.
+  - `GET /api/playlists/{id}`: Restituisce i dettagli e le tracce di una playlist risolte contro la libreria (le tracce non più presenti vengono saltate).
+  - `POST /api/playlists/{id}/tracks`: Aggiunge una traccia alla playlist (calcolando la posizione finale, idempotente).
+  - `DELETE /api/playlists/{id}/tracks/{track_id}`: Rimuove una traccia e compatta le posizioni.
+  - `PUT /api/playlists/{id}/order`: Accetta un array di ID per riordinare le tracce e valida che siano gli stessi.
+  - `PATCH` / `DELETE /api/playlists/{id}`: Rinomina o elimina una playlist.
+- [X] **UI (Frontend)**:
+  - **Sidebar**: Aggiungere una sezione "Playlists" con "New playlist" e l'elenco dell'utente.
+  - **Aggiunta rapida**: Aggiungere un'icona accanto a ogni canzone (in Library, Liked Songs, SearchView, AlbumView) che apre un menu con le playlist esistenti + "New playlist".
+  - **Vista Playlist**: Un componente simile ad `AlbumView` ma per le tracce della playlist, con Play/Shuffle, rinomina, cuore, rimozione e riordino con frecce ↑/↓.
+  - **Creazione**: Un pulsante "New playlist" nella sidebar con prompt per il nome.
+
+## 🎼 Fase 6.5a: Song Detail / Now Playing + testi on-demand
+
+- [X] Track key canonico (MBID / local:relpath) e mapping in /api/library; favorites e playlist usano lo stesso id.
+- [X] Tabella lyrics (cache LRC/plain/instrumental) e GET /api/tracks/{key} + GET /api/tracks/{key}/lyrics.
+- [X] Provider LRCLIB con User-Agent, timeout e fallback; (ytmusicapi come fallback opzionale).
+- [X] SongDetailDrawer: cover, titolo, artista/album cliccabili, like, playlist, lyrics sincronizzati, credits di base.
+- [X] Apertura da click traccia e dal titolo del Player; seek da riga lyrics; accessibilità e focus.
+
+## 🏷️ Fase 6.5b: Metadata enrichment persistente
+
+- [X] MusicBrainz: generi/tag, release date, credits/relazioni, label/country; Last.fm: bio, tag, similar artists.
+- [X] Tabelle track_meta, genres/track_genres, artist_meta, album_meta; job di backfill con throttle e cache negativa.
+- [X] API dettaglio arricchita; UI chips generi/credits/bio.
+
+## 🎨 Fase 7.5: Playlist automatiche (dopo Fase 7 / play history)
+
+- [ ] Regole deterministiche: genere (track_genres), decade (release_date), “scoperte” via artisti simili Last.fm, “On Repeat”/recenti da play history.
+- [ ] Endpoint /api/auto-playlists e sezione “Made for you” in Home; opzione “salva come playlist”.
+- [ ] Niente LLM: query SQL + regole; per mood/BPM solo se si aggiunge Essentia in locale (opzionale).
+
+## 🏠 Fase 7: Home Page Dinamica e Statistiche d'Ascolto (Full-Stack)
+
+Obiettivo: Trasformare la Home da una lista piatta a una dashboard personalizzata che mostra la cronologia e i gusti dell'utente.
+
+- [ ] **Database (Backend) - Tracciamento**:
+
+  - Aggiungere la tabella `play_history`: `id`, `track_id`, `played_at` (timestamp) per tracciare ogni ascolto.
+  - Nella tabella `tracks`, aggiungere i campi `play_count` (intero) e `last_played` (timestamp) per ottimizzare le query.
+- [ ] **API (Backend)**:
+
+  - `POST /api/history`: Endpoint chiamato dal frontend quando una canzone parte (dopo 10-15 secondi di ascolto) per registrare l'evento.
+  - `GET /api/home`: Endpoint unico che restituisce un JSON con tutte le sezioni della Home (recenti, top 50, ultimi aggiunti, top artisti).
+- [ ] **Frontend (HomeView.vue)**:
+
+  - **Carosello Orizzontale**: Sezione "Ascoltati di recente" con scroll orizzontale delle card degli album/tracce.
+  - **Playlist Automatiche**: Card per "I tuoi preferiti" (Top 50) e "On Repeat" (più ascoltati della settimana).
+  - **Griglia Artisti Top**: Una griglia di card degli artisti più ascoltati.
+  - **Saluto Dinamico**: Titolo che cambia in base all'ora del giorno (es. "Buongiorno", "Buonasera").
+- [ ] **Suggerimenti Base (Content-Based)**:
+
+  - Sezione "Più di [Artista]" nella Home per suggerire altri album dell'artista ascoltato di recente.
+  - Sezione "Aggiunti di recente" basata sulla data di download dei file.
+
+  ## 📱 Fase 8: Mobile UI/UX e PWA (Full-Stack)
+
+  Obiettivo: rendere l'app usabile da telefono in LAN, con layout mobile-first e installabile come PWA, senza riscrivere il backend.
+
+
+  - [ ] **Serving produzione**: montare `frontend/dist` in FastAPI (`StaticFiles` + fallback SPA su `/`), così un solo processo (`python api/server.py --host 0.0.0.0`) serve app + API su LAN. Documentare in README.
+  - [ ] **Layout responsive (< 640px)**:
+    - Sidebar → drawer/hamburger o bottom nav (Home, Artists, Search, Queue).
+    - Player: mini-player compatto + vista espandibile a schermo intero (copertina, controlli, progress, volume).
+    - Track row: riduzione a titolo + artista + durata; niente colonne album; tap target ≥ 44px.
+    - QueuePanel → bottom sheet a schermo intero; PreviewModal → sheet full-screen.
+    - Header ricerca sticky a piena larghezza.
+  - [ ] **Touch e accessibilità**:
+    - Play sulle card sempre visibile su touch (niente hover-only); focus ring su tastiera.
+    - Aree di tocco minime 44×44, gesture di chiusura per drawer/sheet.
+    - Safe area: `env(safe-area-inset-bottom)` sul player; `viewport-fit=cover` nel meta.
+  - [ ] **PWA**:
+    - `manifest.webmanifest` (name, short_name, theme_color `#121212`, background_color `#121212`, display `standalone`, icone 192/512, apple-touch-icon).
+    - Service worker (`vite-plugin-pwa`) per shell offline e precache asset; strategia network-first per `/api`.
+    - Meta: theme-color, apple-mobile-web-app-capable, viewport-fit.
+  - [ ] **Test**:
+    - Emulazione dispositivi in DevTools + test reale da telefono in LAN.
+    - Lighthouse mobile (performance/accessibilità/PWA installabile).
+    - Smoke test: play da lista, coda, preview/download, ricerca.
+
+  ## 📲 Fase 9 (opzionale): App nativa con Expo
+
+  Obiettivo: app Android/iOS separata che consuma la stessa API FastAPI.
+
+  - [ ] Nuovo progetto Expo in `mobile/` (React Native) che parla con il backend REST esistente.
+  - [ ] Schermate: libreria, artisti/album, ricerca/preview, player, coda.
+  - [ ] Nota: se il backend viene esposto fuori dalla LAN, aggiungere autenticazione (token) prima.
+  - [ ] Il backend non cambia; CORS resta necessario solo per Expo web.
+
+---
+
+*Nota per l'agente (OpenCode / Cline): Usa questo file per orientarti sulle prossime feature da implementare. Implementa una fase alla volta, testa e fai commit con messaggi descrittivi (es. `feat: implement sqlite caching layer`). Aggiorna questo file spuntando le voci completate `[x]`.*
