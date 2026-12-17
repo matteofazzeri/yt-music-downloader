@@ -63,7 +63,7 @@ RECORDING_INCLUDES = [
 
 
 def _configure_musicbrainz():
-    app, version, contact = "LinkThatArtist", "1.0", None
+    app, version, contact = "yt-music-downloader", "1.0", None
     match = re.match(r"([^/\s]+)/([^\s(]+)(?:\s*\((.+)\))?", MB_USER_AGENT)
     if match:
         app = match.group(1)

@@ -15,9 +15,9 @@ cors_origins = [
 # Local download target.
 staging_dir = "downloads"
 # What the app (and Jellyfin) scans. Empty means use staging_dir.
-# Windows mapped drive: "Z:/Music/LinkThatArtist"
-# Windows UNC:          '\\NAS\Music\LinkThatArtist'
-# WSL mount:            "/mnt/z/Music/LinkThatArtist"
+# Windows mapped drive: "Z:/Music/yt-music-downloader"
+# Windows UNC:          '\\NAS\Music\yt-music-downloader'
+# WSL mount:            "/mnt/z/Music/yt-music-downloader"
 library_dir = ""
 db_path = "library.db"
 logs_dir = "logs"
@@ -32,13 +32,13 @@ copy_existing = "skip"
 
 [lyrics]
 provider = "lrclib"
-user_agent = "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)"
+user_agent = "yt-music-downloader/1.0"
 # Seconds before an on-demand lyrics lookup is abandoned.
 timeout = 8
 
 [metadata]
 # Sent to MusicBrainz; throttled to about one request per second.
-mb_user_agent = "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)"
+mb_user_agent = "yt-music-downloader/1.0"
 # Optional free Last.fm API key. Without it only MusicBrainz metadata is stored.
 lastfm_api_key = ""
 # Days before cached (including negative) metadata is retried.

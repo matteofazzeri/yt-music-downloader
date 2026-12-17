@@ -111,7 +111,7 @@ def _release_group_songs(rg):
 
 
 def _artist_release_groups(music_video_title):
-    musicbrainzngs.set_useragent("linkthatartist", "0.0.1")
+    musicbrainzngs.set_useragent("yt-music-downloader", "0.0.1")
     musicbrainzngs.set_rate_limit(1)
 
     artist_id = None

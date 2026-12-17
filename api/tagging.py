@@ -3,7 +3,7 @@ import urllib.request
 from logger import get_logger
 from mutagen.id3 import APIC, ID3, ID3NoHeaderError, TALB, TIT2, TPE1, TPE2, TPOS, TRCK, TYER
 
-USER_AGENT = "LinkThatArtist/0.1"
+USER_AGENT = "yt-music-downloader/0.1"
 _covers = {}
 
 logger = get_logger(__name__)

@@ -46,11 +46,11 @@ DEFAULTS = {
     },
     "lyrics": {
         "provider": "lrclib",
-        "user_agent": "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)",
+        "user_agent": "yt-music-downloader/1.0",
         "timeout": 8,
     },
     "metadata": {
-        "mb_user_agent": "LinkThatArtist/1.0 (+https://gitea.home.arpa/MyLearningCurve/LinkThatArtist)",
+        "mb_user_agent": "yt-music-downloader/1.0",
         "lastfm_api_key": "",
         "cache_ttl_days": 30,
         "enrich_batch": 20,
@@ -122,7 +122,7 @@ def _load():
     user_agent = str(
         os.environ.get("LTA_LYRICS_USER_AGENT")
         or lyrics.get("user_agent")
-        or "LinkThatArtist/1.0"
+        or "yt-music-downloader/1.0"
     )
     try:
         timeout = float(
@@ -136,8 +136,8 @@ def _load():
     mb_user_agent = str(
         os.environ.get("LTA_MB_USER_AGENT")
         or metadata.get("mb_user_agent")
-        or "LinkThatArtist/1.0"
-    ).strip() or "LinkThatArtist/1.0"
+        or "yt-music-downloader/1.0"
+    ).strip() or "yt-music-downloader/1.0"
     lastfm_api_key = str(
         os.environ.get("LTA_LASTFM_API_KEY")
         or metadata.get("lastfm_api_key")
