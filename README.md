@@ -112,6 +112,33 @@ Clicking a track opens a Song Detail drawer (non-modal, inset above the player) 
 - No accounts or authentication: run it on your machine or a trusted LAN.
 - Packaging for the API + frontend split is not set up yet; run the backend and frontend separately with the commands above.
 
+## Legal disclaimer
+
+`yt-music-downloader` is a personal, local-first tool. The repository contains only source code; it does not include, host, or distribute any audio, video, lyrics, or other copyrighted material.
+
+### Intended use
+
+The project is provided for educational purposes and for personal use with content you are entitled to download, for example:
+
+- your own audio/video uploads;
+- content released under Creative Commons or in the public domain;
+- content you have explicit permission to download;
+- personal backups where your local law allows private copying.
+
+### Your responsibility
+
+Downloading content from third-party services may be restricted by their terms of service and by copyright law in your country. By using this software you acknowledge that:
+
+- you are solely responsible for how you use it and for complying with the terms of service of YouTube, MusicBrainz, Last.fm, LRCLIB, Cover Art Archive, and any other service it queries;
+- you must not use it to infringe copyright, redistribute protected works, or circumvent technological protection measures;
+- the maintainers do not condone piracy and do not provide support for unlawful use.
+
+### Third-party services and libraries
+
+This project is not affiliated with, endorsed by, or sponsored by YouTube, Google, MusicBrainz, Last.fm, LRCLIB, or Cover Art Archive. It relies on open-source libraries (such as `yt-dlp`, `ytmusicapi`, `musicbrainzngs`) and public APIs; their availability, terms, and rate limits are outside the control of this project.
+
+This disclaimer is not legal advice. Copyright and terms-of-service rules differ by jurisdiction; consult a qualified lawyer if you plan to distribute the software publicly or commercially.
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
