@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -172,10 +173,10 @@ onUnmounted(() => {
             type="button"
             aria-label="Close preview"
             :disabled="busy"
-            class="rounded-md px-2 py-1 text-xl leading-none text-muted transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:opacity-40"
             @click="close"
           >
-            ×
+            <Icon name="close" class="h-5 w-5" />
           </button>
         </header>
 
@@ -198,7 +199,7 @@ onUnmounted(() => {
               <div class="flex items-center gap-3 px-3 py-2.5">
                 <input
                   type="checkbox"
-                  class="h-4 w-4 shrink-0 accent-accent"
+                  class="h-4 w-4 shrink-0 accent-accent focus-ring"
                   :checked="isReleaseSelected(release)"
                   :indeterminate.prop="isReleasePartial(release)"
                   :disabled="isReleaseDownloaded(release)"
@@ -209,7 +210,7 @@ onUnmounted(() => {
 
                 <button
                   type="button"
-                  class="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  class="hit-target flex min-w-0 flex-1 items-center gap-3 text-left focus-ring"
                   :aria-expanded="!!expanded[release.id]"
                   @click="toggleExpanded(release)"
                 >
@@ -218,11 +219,12 @@ onUnmounted(() => {
                       {{ release.title }}
                       <span
                         v-if="isReleaseDownloaded(release)"
-                        class="text-accent"
+                        class="ml-1 inline-flex align-middle text-accent"
                         title="All tracks downloaded"
+                        role="img"
                         aria-label="All tracks downloaded"
                       >
-                        ✓
+                        <Icon name="check" class="h-4 w-4" />
                       </span>
                     </span>
                     <span class="block truncate text-xs text-muted">
@@ -236,12 +238,12 @@ onUnmounted(() => {
                   </span>
                   <span
                     :class="[
-                      'text-muted transition',
+                      'inline-flex text-muted transition',
                       expanded[release.id] ? 'rotate-180' : '',
                     ]"
                     aria-hidden="true"
                   >
-                    ▾
+                    <Icon name="chevron-down" class="h-4 w-4" />
                   </span>
                 </button>
               </div>
@@ -259,7 +261,7 @@ onUnmounted(() => {
                   >
                     <input
                       type="checkbox"
-                      class="h-4 w-4 shrink-0 accent-accent"
+                      class="h-4 w-4 shrink-0 accent-accent focus-ring"
                       :checked="!!selected[trackKey(release, index)]"
                       :disabled="isDownloaded(track)"
                       @change="toggleTrack(release, index)"
@@ -267,20 +269,23 @@ onUnmounted(() => {
                     <span class="min-w-0 flex-1 truncate">
                       <span
                         v-if="isPlaying(release, track)"
-                        class="mr-1 text-accent"
+                        class="mr-1 inline-flex align-middle text-accent"
                         title="Now playing"
                         role="img"
                         aria-label="Now playing"
-                      >♪</span>
+                      >
+                        <Icon name="note" class="h-4 w-4" />
+                      </span>
                       {{ track.title }}
                     </span>
                     <span
                       v-if="isDownloaded(track)"
-                      class="shrink-0 text-xs font-semibold text-accent"
+                      class="inline-flex shrink-0 align-middle text-xs font-semibold text-accent"
                       title="Already downloaded"
+                      role="img"
                       aria-label="Already downloaded"
                     >
-                      ✓
+                      <Icon name="check" class="h-4 w-4" />
                     </span>
                     <span class="text-xs tabular-nums text-muted">
                       {{ formatTime(track.duration) }}
@@ -304,7 +309,7 @@ onUnmounted(() => {
             <button
               type="button"
               :disabled="busy"
-              class="rounded-md px-3 py-2 text-sm text-muted transition hover:text-white disabled:opacity-40"
+              class="hit-target inline-flex items-center justify-center rounded-md px-3 py-2 text-sm text-muted transition hover:text-white focus-ring disabled:opacity-40"
               @click="close"
             >
               Cancel
@@ -312,7 +317,7 @@ onUnmounted(() => {
             <button
               type="button"
               :disabled="!selectedTracks.length || busy"
-              class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+              class="hit-target inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-50"
               @click="emit('download', selectedTracks)"
             >
               {{ busy ? 'Starting…' : 'Download selected' }}

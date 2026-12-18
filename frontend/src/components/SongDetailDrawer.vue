@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import AddToPlaylistButton from './AddToPlaylistButton.vue'
 import FavoriteButton from './FavoriteButton.vue'
+import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -122,7 +123,11 @@ function scrollActiveLine(smooth = true) {
       viewport.scrollTop +
       (elementRect.top - viewportRect.top) -
       viewport.clientHeight / 3
-    viewport.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' })
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    viewport.scrollTo({
+      top: Math.max(0, top),
+      behavior: smooth && !reducedMotion ? 'smooth' : 'auto',
+    })
   }
 }
 
@@ -334,20 +339,10 @@ watch(activeLineIndex, () => scrollActiveLine(true))
           ref="closeButton"
           type="button"
           aria-label="Close song detail"
-          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring"
           @click="emit('close')"
         >
-          <svg
-            viewBox="0 0 24 24"
-            class="h-5 w-5"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <Icon name="close" class="h-5 w-5" />
         </button>
       </header>
 
@@ -359,19 +354,7 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                 class="absolute inset-0 flex items-center justify-center text-white/20"
                 aria-hidden="true"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  class="h-10 w-10"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M9 18V5l12-2v13" />
-                  <circle cx="6" cy="18" r="3" />
-                  <circle cx="18" cy="16" r="3" />
-                </svg>
+                <Icon name="note" class="h-6 w-6" />
               </span>
               <img
                 v-if="coverSrc"
@@ -388,17 +371,17 @@ watch(activeLineIndex, () => scrollActiveLine(true))
               </h2>
               <button
                 type="button"
-                class="mt-1 block max-w-full truncate rounded-sm text-left text-sm font-medium text-white transition hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                class="hit-target flex w-fit max-w-full items-center rounded-sm text-left text-sm font-medium text-white transition hover:underline hover:underline-offset-2 focus-ring"
                 @click="emit('select-artist', track.artist)"
               >
-                {{ track.artist }}
+                <span class="truncate">{{ track.artist }}</span>
               </button>
               <button
                 type="button"
-                class="mt-0.5 block max-w-full truncate rounded-sm text-left text-sm text-muted transition hover:text-white hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                class="hit-target mt-0.5 flex w-fit max-w-full items-center rounded-sm text-left text-sm text-muted transition hover:text-white hover:underline hover:underline-offset-2 focus-ring"
                 @click="emit('select-album', track.artist, track.album)"
               >
-                {{ track.album }}
+                <span class="truncate">{{ track.album }}</span>
               </button>
 
               <div class="mt-2 flex flex-wrap gap-1.5">
@@ -430,7 +413,7 @@ watch(activeLineIndex, () => scrollActiveLine(true))
             </div>
           </div>
 
-          <div class="mt-4 flex items-center gap-1">
+          <div class="mt-4 flex items-center gap-2">
             <FavoriteButton :track="track" />
             <AddToPlaylistButton
               :track="track"
@@ -442,12 +425,10 @@ watch(activeLineIndex, () => scrollActiveLine(true))
               type="button"
               aria-label="Open queue"
               title="Queue"
-              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+              class="hit-target inline-flex shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white focus-ring"
               @click="emit('toggle-queue')"
             >
-              <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-                <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z" />
-              </svg>
+              <Icon name="queue" class="h-5 w-5" />
             </button>
           </div>
 
@@ -490,19 +471,12 @@ watch(activeLineIndex, () => scrollActiveLine(true))
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-50"
+                class="hit-target inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-wait disabled:opacity-50"
                 :disabled="metadataBusy"
                 aria-label="Update metadata"
                 @click="refreshMetadata"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  class="h-3.5 w-3.5"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
-                </svg>
+                <Icon name="refresh" class="h-4 w-4" />
                 {{ metadataBusy ? 'Updating metadata…' : 'Update metadata' }}
               </button>
               <span v-if="metadataError" class="text-xs text-red-300" role="status" aria-live="polite">
@@ -549,12 +523,12 @@ watch(activeLineIndex, () => scrollActiveLine(true))
               <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
                 Similar artists
               </p>
-              <div class="mt-1.5 flex flex-wrap gap-1.5">
+              <div class="mt-1.5 flex flex-wrap gap-2">
                 <button
                   v-for="similar in similarArtists"
                   :key="similar.name"
                   type="button"
-                  class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  class="hit-target inline-flex items-center rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-ring"
                   @click="emit('select-artist', similar.name)"
                 >
                   {{ similar.name }}
@@ -584,7 +558,7 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                 <button
                   :ref="(element) => setLineButton(element, index)"
                   type="button"
-                  class="block w-full rounded-md px-2 py-1.5 text-left text-sm leading-6 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  class="hit-target flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm leading-6 transition focus-ring"
                   :class="
                     index === activeLineIndex
                       ? 'bg-white/5 font-semibold text-white'

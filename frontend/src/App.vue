@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import AlbumView from './components/AlbumView.vue'
 import ArtistsView from './components/ArtistsView.vue'
 import DownloadForm from './components/DownloadForm.vue'
+import Icon from './components/Icon.vue'
 import Library from './components/Library.vue'
 import Player from './components/Player.vue'
 import PlaylistView from './components/PlaylistView.vue'
@@ -565,8 +566,8 @@ onMounted(() => {
     <div class="flex min-h-0 flex-1">
       <aside class="flex w-72 shrink-0 flex-col gap-4 border-r border-white/5 bg-sidebar p-4">
         <div class="flex items-center gap-2 px-2 py-1">
-          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-lg font-black text-black">
-            ♪
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-black">
+            <Icon name="note" class="h-5 w-5" />
           </span>
           <span class="text-lg font-bold tracking-tight">yt-music-downloader</span>
         </div>
@@ -574,7 +575,7 @@ onMounted(() => {
         <nav class="space-y-1 text-sm">
           <button
             type="button"
-            class="w-full rounded-md px-3 py-2 text-left font-medium transition"
+            class="hit-target w-full rounded-md px-3 py-2 text-left font-medium transition focus-ring"
             :class="currentView === 'home' ? 'bg-white/10 text-white' : 'text-muted hover:bg-white/5 hover:text-white'"
             @click="showHome"
           >
@@ -582,7 +583,7 @@ onMounted(() => {
           </button>
           <button
             type="button"
-            class="w-full rounded-md px-3 py-2 text-left font-medium transition"
+            class="hit-target w-full rounded-md px-3 py-2 text-left font-medium transition focus-ring"
             :class="currentView === 'liked' ? 'bg-white/10 text-white' : 'text-muted hover:bg-white/5 hover:text-white'"
             @click="showLiked"
           >
@@ -590,7 +591,7 @@ onMounted(() => {
           </button>
           <button
             type="button"
-            class="w-full rounded-md px-3 py-2 text-left font-medium transition"
+            class="hit-target w-full rounded-md px-3 py-2 text-left font-medium transition focus-ring"
             :class="
               currentView === 'artists' || currentView === 'album'
                 ? 'bg-white/10 text-white'
@@ -608,13 +609,11 @@ onMounted(() => {
               <p class="px-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Playlists</p>
               <button
                 type="button"
-                class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                class="hit-target inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition hover:bg-white/5 hover:text-white focus-ring"
                 aria-label="New playlist"
                 @click="createPlaylist"
               >
-                <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
-                  <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z" />
-                </svg>
+                <Icon name="plus" class="h-4 w-4" />
                 New playlist
               </button>
             </div>
@@ -624,7 +623,7 @@ onMounted(() => {
                 v-for="playlist in playlists"
                 :key="playlist.id"
                 type="button"
-                class="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                class="hit-target flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm transition focus-ring"
                 :class="
                   currentView === 'playlist' && selectedPlaylistId === playlist.id
                     ? 'bg-white/10 text-white'
@@ -651,7 +650,7 @@ onMounted(() => {
                 v-for="name in artistNames"
                 :key="name"
                 type="button"
-                class="w-full truncate rounded-md px-2 py-1.5 text-left text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                class="hit-target flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm transition focus-ring"
                 :class="
                   selectedArtist === name
                     ? 'bg-white/10 text-white'
@@ -659,7 +658,7 @@ onMounted(() => {
                 "
                 @click="selectArtist(name)"
               >
-                {{ name }}
+                <span class="truncate">{{ name }}</span>
               </button>
             </div>
           </section>

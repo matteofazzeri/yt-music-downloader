@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import AddToPlaylistButton from './AddToPlaylistButton.vue'
 import FavoriteButton from './FavoriteButton.vue'
+import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -63,14 +64,14 @@ function onCoverError(event, item) {
             v-for="name in results.artists"
             :key="name"
             type="button"
-            class="flex items-center gap-3 rounded-xl bg-panel p-3 text-left transition hover:bg-white/10"
+            class="flex items-center gap-3 rounded-xl bg-panel p-3 text-left transition hover:bg-white/10 focus-ring"
             @click="emit('select-artist', name)"
           >
             <span
-              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-700 to-zinc-900 text-lg"
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-700 to-zinc-900"
               aria-hidden="true"
             >
-              ♪
+              <Icon name="note" class="h-5 w-5" />
             </span>
             <span class="min-w-0">
               <span class="block truncate font-semibold">{{ name }}</span>
@@ -87,12 +88,12 @@ function onCoverError(event, item) {
             v-for="item in results.albums"
             :key="`${item.artist}|${item.album}`"
             type="button"
-            class="rounded-xl bg-panel p-4 text-left transition hover:bg-white/10"
+            class="rounded-xl bg-panel p-4 text-left transition hover:bg-white/10 focus-ring"
             @click="emit('select-album', item.artist, item.album)"
           >
             <span class="relative mb-4 block aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black">
-              <span class="absolute inset-0 flex items-center justify-center text-4xl text-white/20" aria-hidden="true">
-                ♪
+              <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+                <Icon name="note" class="h-6 w-6" />
               </span>
               <img
                 v-if="item.cover_url || item.cover"
@@ -118,19 +119,21 @@ function onCoverError(event, item) {
             >
               <button
                 type="button"
-                class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm"
+                class="hit-target flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm focus-ring"
                 :aria-current="isCurrent(track) ? 'true' : undefined"
                 @click="emit('select-track', track)"
               >
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate font-medium">
+                  <span class="flex items-center gap-1 truncate font-medium">
                     <span
                       v-if="isCurrent(track)"
-                      class="mr-1 text-accent"
+                      class="inline-flex shrink-0 text-accent"
                       title="Now playing"
                       aria-hidden="true"
-                    >♪</span>
-                    {{ track.title }}
+                    >
+                      <Icon name="note" class="h-4 w-4" />
+                    </span>
+                    <span class="truncate">{{ track.title }}</span>
                   </span>
                   <span class="block truncate text-xs text-muted">{{ track.artist }} · {{ track.album }}</span>
                 </span>

@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, onUnmounted, ref } from 'vue'
+import Icon from './Icon.vue'
 
 const props = defineProps({
   track: { type: Object, required: true },
@@ -95,16 +96,14 @@ onUnmounted(close)
   <button
     ref="trigger"
     type="button"
-    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+    class="hit-target inline-flex shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white focus-ring"
     :aria-label="`Add ${track.title} to playlist`"
     aria-haspopup="menu"
     :aria-expanded="open"
     title="Add to playlist"
     @click.stop="toggle"
   >
-    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
-      <path d="M3 6h11v2H3V6zm0 5h11v2H3v-2zm0 5h7v2H3v-2zm14-6h2v3h3v2h-3v3h-2v-3h-3v-2h3v-3z" />
-    </svg>
+    <Icon name="list-plus" class="h-5 w-5" />
   </button>
 
   <Teleport to="body">
@@ -129,7 +128,7 @@ onUnmounted(close)
         :key="playlist.id"
         type="button"
         role="menuitem"
-        class="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-muted transition hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        class="hit-target flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-muted transition hover:bg-white/5 hover:text-white focus-ring"
         @click="choose(playlist.id)"
       >
         <span class="truncate">{{ playlist.name }}</span>
@@ -145,12 +144,10 @@ onUnmounted(close)
       <button
         type="button"
         role="menuitem"
-        class="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left font-medium text-white transition hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        class="hit-target flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left font-medium text-white transition hover:bg-white/5 focus-ring"
         @click="createNew"
       >
-        <svg viewBox="0 0 24 24" class="h-4 w-4 text-muted" fill="currentColor" aria-hidden="true">
-          <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z" />
-        </svg>
+        <Icon name="plus" class="h-4 w-4 text-muted" />
         New playlist
       </button>
     </div>

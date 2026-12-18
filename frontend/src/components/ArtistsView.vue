@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import Icon from './Icon.vue'
 
 const props = defineProps({
   artists: { type: Object, default: () => ({}) },
@@ -159,24 +160,24 @@ const albumCards = computed(() =>
       >
         <button
           type="button"
-          class="absolute inset-0 z-10 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          class="absolute inset-0 z-10 rounded-xl focus-ring"
           :aria-label="`Open ${name}`"
           @click="emit('select-artist', name)"
         />
 
         <div class="relative mb-4">
           <div class="relative aspect-square overflow-hidden rounded-full bg-gradient-to-br" :class="gradient(name)">
-            <span class="absolute inset-0 flex items-center justify-center text-5xl text-white/20" aria-hidden="true">
-              ♪
+            <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+              <Icon name="note" class="h-6 w-6" />
             </span>
           </div>
           <button
             type="button"
             :aria-label="`Play ${name}`"
-            class="absolute bottom-2 right-2 z-20 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-accent text-sm text-black opacity-0 shadow-lg transition hover:scale-105 hover:bg-accent-hover focus-visible:translate-y-0 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 group-hover:translate-y-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
+            class="card-play hit-target absolute bottom-2 right-2 z-20 inline-flex items-center justify-center rounded-full bg-accent text-black shadow-lg hover:bg-accent-hover focus-ring"
             @click="emit('play-artist', name)"
           >
-            ▶
+            <Icon name="play" class="h-4 w-4" />
           </button>
         </div>
 
@@ -184,11 +185,13 @@ const albumCards = computed(() =>
           <h3 class="min-w-0 truncate font-semibold">{{ name }}</h3>
           <span
             v-if="isCurrentArtist(name)"
-            class="shrink-0 text-xs text-accent"
+            class="inline-flex shrink-0 items-center text-accent"
             title="Now playing"
             role="img"
             aria-label="Now playing"
-          >♪</span>
+          >
+            <Icon name="note" class="h-4 w-4" />
+          </span>
         </div>
         <p class="text-sm text-muted flex flex-col gap-0.5">
           <span>{{ artistSummary(name).albums }}</span>
@@ -201,10 +204,10 @@ const albumCards = computed(() =>
   <section v-else>
     <button
       type="button"
-      class="mb-6 inline-flex items-center gap-2 text-sm text-muted transition hover:text-white"
+      class="hit-target mb-6 inline-flex items-center gap-2 rounded-md text-sm text-muted transition hover:text-white focus-ring"
       @click="emit('back')"
     >
-      <span aria-hidden="true">←</span> All artists
+      <Icon name="arrow-left" class="h-4 w-4" /> All artists
     </button>
 
     <header class="mb-6">
@@ -224,10 +227,10 @@ const albumCards = computed(() =>
           :class="gradient(artist)"
         >
           <span
-            class="absolute inset-0 flex items-center justify-center text-4xl text-white/20"
+            class="absolute inset-0 flex items-center justify-center text-white/20"
             aria-hidden="true"
           >
-            ♪
+            <Icon name="note" class="h-6 w-6" />
           </span>
           <img
             v-if="artistImageUrl"
@@ -273,7 +276,7 @@ const albumCards = computed(() =>
                   v-for="similar in similarArtists"
                   :key="similar.name"
                   type="button"
-                  class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  class="hit-target inline-flex items-center rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-ring"
                   @click="emit('select-artist', similar.name)"
                 >
                   {{ similar.name }}
@@ -296,14 +299,14 @@ const albumCards = computed(() =>
       >
         <button
           type="button"
-          class="absolute inset-0 z-10 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          class="absolute inset-0 z-10 rounded-xl focus-ring"
           :aria-label="`Open ${card.name}`"
           @click="emit('select-album', card.name)"
         />
 
         <div class="relative mb-4 aspect-square overflow-hidden rounded-lg bg-gradient-to-br" :class="gradient(card.name)">
-          <span class="absolute inset-0 flex items-center justify-center text-5xl text-white/20" aria-hidden="true">
-            ♪
+          <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+            <Icon name="note" class="h-6 w-6" />
           </span>
           <img
             v-if="card.cover_url || card.cover"
@@ -316,10 +319,10 @@ const albumCards = computed(() =>
           <button
             type="button"
             :aria-label="`Play ${card.name}`"
-            class="absolute bottom-2 right-2 z-20 flex h-10 w-10 translate-y-2 items-center justify-center rounded-full bg-accent text-sm text-black opacity-0 shadow-lg transition hover:scale-105 hover:bg-accent-hover focus-visible:translate-y-0 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 group-hover:translate-y-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto"
+            class="card-play hit-target absolute bottom-2 right-2 z-20 inline-flex items-center justify-center rounded-full bg-accent text-black shadow-lg hover:bg-accent-hover focus-ring"
             @click="emit('play-album', card.name)"
           >
-            ▶
+            <Icon name="play" class="h-4 w-4" />
           </button>
         </div>
 
@@ -327,11 +330,13 @@ const albumCards = computed(() =>
           <h3 class="min-w-0 truncate font-semibold">{{ card.name }}</h3>
           <span
             v-if="isCurrentAlbum(card)"
-            class="shrink-0 text-xs text-accent"
+            class="inline-flex shrink-0 items-center text-accent"
             title="Now playing"
             role="img"
             aria-label="Now playing"
-          >♪</span>
+          >
+            <Icon name="note" class="h-4 w-4" />
+          </span>
         </div>
         <p class="text-sm text-muted">{{ pluralize(card.count, 'track', 'tracks') }}</p>
       </article>

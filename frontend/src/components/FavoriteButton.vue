@@ -25,7 +25,7 @@ async function toggle() {
     :aria-pressed="!!track.favorited"
     :aria-label="track.favorited ? `Remove ${track.title} from Liked Songs` : `Add ${track.title} to Liked Songs`"
     :title="track.favorited ? 'Remove from Liked Songs' : 'Add to Liked Songs'"
-    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+    class="hit-target inline-flex shrink-0 items-center justify-center rounded-full transition focus-ring"
     :class="track.favorited ? 'text-accent hover:bg-white/10' : 'text-muted hover:bg-white/10 hover:text-white'"
     @click.stop="toggle"
   >

@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import FavoriteButton from './FavoriteButton.vue'
+import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -37,7 +38,7 @@ function isCurrent(track) {
           <h1 class="truncate text-3xl font-bold tracking-tight">{{ playlist.name }}</h1>
           <button
             type="button"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring"
             aria-label="Rename playlist"
             title="Rename playlist"
             @click="emit('rename')"
@@ -52,20 +53,18 @@ function isCurrent(track) {
       <div class="flex items-center gap-3">
         <button
           type="button"
-          class="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          class="hit-target inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="!tracks.length"
           aria-label="Play playlist"
           @click="emit('play-playlist')"
         >
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-            <path d="M8 5v14l11-7z" />
-          </svg>
+          <Icon name="play" class="h-4 w-4" />
           Play
         </button>
         <button
           type="button"
           :aria-pressed="shuffle"
-          class="inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          class="hit-target inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           :class="shuffle ? 'text-accent' : ''"
           :disabled="!tracks.length"
           aria-label="Shuffle playlist"
@@ -92,26 +91,22 @@ function isCurrent(track) {
     <ol v-else class="space-y-1">
       <li v-for="(track, index) in tracks" :key="track.id">
         <div
-          class="group flex items-center gap-1 rounded-md pr-1 transition hover:bg-white/10"
+          class="group flex items-center gap-2 rounded-md pr-1 transition hover:bg-white/10"
           :class="isCurrent(track) ? 'bg-white/5' : ''"
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm"
+            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm focus-ring"
             :aria-current="isCurrent(track) ? 'true' : undefined"
             @click="emit('select-track', track)"
           >
             <span
               v-if="isCurrent(track)"
-              class="flex w-6 shrink-0 justify-end text-accent"
+              class="flex w-6 shrink-0 items-center justify-end text-accent"
               title="Now playing"
               aria-hidden="true"
             >
-              <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18V5l12-2v13" />
-                <circle cx="6" cy="18" r="3" />
-                <circle cx="18" cy="16" r="3" />
-              </svg>
+              <Icon name="note" class="h-4 w-4" />
             </span>
             <span v-else class="w-6 shrink-0 text-right text-xs tabular-nums text-muted">
               {{ index + 1 }}
@@ -132,35 +127,29 @@ function isCurrent(track) {
             :disabled="index === 0"
             :aria-label="`Move ${track.title} up`"
             title="Move up"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
+            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
             @click="emit('move-track', index, -1)"
           >
-            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 15l6-6 6 6" />
-            </svg>
+            <Icon name="chevron-up" class="h-4 w-4" />
           </button>
           <button
             type="button"
             :disabled="index === tracks.length - 1"
             :aria-label="`Move ${track.title} down`"
             title="Move down"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
+            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
             @click="emit('move-track', index, 1)"
           >
-            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 9l6 6 6-6" />
-            </svg>
+            <Icon name="chevron-down" class="h-4 w-4" />
           </button>
           <button
             type="button"
             :aria-label="`Remove ${track.title} from playlist`"
             title="Remove from playlist"
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            class="hit-target inline-flex shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white focus-ring"
             @click="emit('remove-track', track)"
           >
-            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <Icon name="close" class="h-4 w-4" />
           </button>
           <FavoriteButton :track="track" />
         </div>

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import AddToPlaylistButton from './AddToPlaylistButton.vue'
 import FavoriteButton from './FavoriteButton.vue'
+import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -102,15 +103,17 @@ function onCoverError(event) {
   <section>
     <button
       type="button"
-      class="mb-6 inline-flex items-center gap-2 text-sm text-muted transition hover:text-white"
+      class="hit-target mb-6 inline-flex items-center gap-2 rounded-md text-sm text-muted transition hover:text-white focus-ring"
       @click="emit('back')"
     >
-      <span aria-hidden="true">←</span> {{ artist }}
+      <Icon name="arrow-left" class="h-4 w-4" /> {{ artist }}
     </button>
 
     <header class="mb-8 flex flex-col gap-6 sm:flex-row sm:items-end">
       <div class="relative h-48 w-48 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black shadow-xl">
-        <span class="absolute inset-0 flex items-center justify-center text-5xl text-white/20" aria-hidden="true">♪</span>
+        <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+          <Icon name="note" class="h-6 w-6" />
+        </span>
         <img
           v-if="coverUrl || cover"
           :key="album"
@@ -152,20 +155,18 @@ function onCoverError(event) {
       <div class="flex items-center gap-3 sm:ml-auto">
         <button
           type="button"
-          class="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          class="hit-target inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           @click="onPlayAlbum"
           :disabled="!trackCount"
           aria-label="Play album"
         >
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-            <path d="M8 5v14l11-7z" />
-          </svg>
+          <Icon name="play" class="h-4 w-4" />
           Play
         </button>
         <button
           type="button"
           :aria-pressed="shuffle"
-          class="inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          class="hit-target inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           :class="shuffle ? 'text-accent' : ''"
           @click="onShuffleAlbum"
           :disabled="!trackCount"
@@ -187,21 +188,25 @@ function onCoverError(event) {
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm"
+            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm focus-ring"
             :aria-current="isCurrent(track) ? 'true' : undefined"
             @click="emit('select-track', track)"
           >
             <span
               v-if="isCurrent(track)"
-              class="w-6 shrink-0 text-right text-xs text-accent group-hover:hidden"
+              class="flex w-6 shrink-0 items-center justify-end text-accent group-hover:hidden"
               title="Now playing"
               aria-hidden="true"
-            >♪</span>
+            >
+              <Icon name="note" class="h-4 w-4" />
+            </span>
             <span
               v-else
               class="w-6 shrink-0 text-right text-xs tabular-nums text-muted group-hover:hidden"
             >{{ track.track || index + 1 }}</span>
-            <span class="hidden w-6 shrink-0 text-accent group-hover:inline" aria-hidden="true">▶</span>
+            <span class="hidden w-6 shrink-0 items-center justify-end text-accent group-hover:inline-flex" aria-hidden="true">
+              <Icon name="play" class="h-4 w-4" />
+            </span>
             <span class="min-w-0 flex-1">
               <span class="block truncate font-medium">{{ track.title }}</span>
               <span class="block truncate text-xs text-muted sm:hidden">{{ artist }}</span>
