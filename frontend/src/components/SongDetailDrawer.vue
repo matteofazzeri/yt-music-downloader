@@ -33,12 +33,15 @@ const detail = ref(null)
 const coverFailed = ref(false)
 const coverUsingEmbedded = ref(false)
 const artistImageFailed = ref(false)
-const metadataBusy = ref(false)
+const metadataSubmitting = ref(false)
+const metadataPolling = ref(false)
 const metadataError = ref('')
+const metadataBusy = computed(() => metadataSubmitting.value || metadataPolling.value)
 
 let requestId = 0
 let previousFocus = null
 let metadataRequested = false
+let metadataRun = 0
 let pollTimer = null
 
 const trackKey = computed(() => props.track?.track_key || props.track?.id || '')
@@ -147,11 +150,34 @@ async function loadDetail(allowEnrich = true) {
   } catch {}
 }
 
-function pollEnrichment(key, currentRequest) {
+function clearMetadataTimer() {
+  if (pollTimer) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
+}
+
+function resetMetadataState() {
+  metadataRun += 1
+  clearMetadataTimer()
+  metadataRequested = false
+  metadataSubmitting.value = false
+  metadataPolling.value = false
+  metadataError.value = ''
+}
+
+function pollEnrichment(key, run) {
   return new Promise((resolve) => {
+    const deadline = Date.now() + 90000
+
+    const finish = () => {
+      pollTimer = null
+      resolve()
+    }
+
     const check = async () => {
-      if (currentRequest !== requestId || key !== trackKey.value) {
-        resolve()
+      if (run !== metadataRun || key !== trackKey.value) {
+        finish()
         return
       }
 
@@ -160,26 +186,31 @@ function pollEnrichment(key, currentRequest) {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         const status = await response.json()
 
-        if (currentRequest !== requestId || key !== trackKey.value) {
-          resolve()
+        if (run !== metadataRun || key !== trackKey.value) {
+          finish()
           return
         }
 
         if (status.running) {
+          if (Date.now() > deadline) throw new Error('Metadata update timed out.')
           pollTimer = setTimeout(check, 700)
           return
         }
 
-        metadataBusy.value = false
-        if (currentRequest === requestId && key === trackKey.value) {
-          await loadDetail(false)
+        metadataPolling.value = false
+        metadataSubmitting.value = false
+        await loadDetail(false)
+        if (run === metadataRun && key === trackKey.value) {
           emit('metadata-updated')
         }
-        resolve()
+        finish()
       } catch {
-        metadataBusy.value = false
-        metadataError.value = 'Could not update metadata.'
-        resolve()
+        if (run === metadataRun && key === trackKey.value) {
+          metadataPolling.value = false
+          metadataSubmitting.value = false
+          metadataError.value = 'Could not update metadata.'
+        }
+        finish()
       }
     }
 
@@ -189,13 +220,14 @@ function pollEnrichment(key, currentRequest) {
 
 async function startEnrichment(force = false) {
   const key = trackKey.value
-  const currentRequest = requestId
 
   if (!key || metadataBusy.value) return
   if (!force && metadataRequested) return
 
+  const run = (metadataRun += 1)
   metadataRequested = true
-  metadataBusy.value = true
+  metadataSubmitting.value = true
+  metadataPolling.value = false
   metadataError.value = ''
 
   try {
@@ -205,10 +237,17 @@ async function startEnrichment(force = false) {
       body: JSON.stringify({ track_key: key, force }),
     })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    await pollEnrichment(key, currentRequest)
+    if (run !== metadataRun || key !== trackKey.value) return
+
+    metadataSubmitting.value = false
+    metadataPolling.value = true
+    await pollEnrichment(key, run)
   } catch {
-    metadataBusy.value = false
-    metadataError.value = 'Could not update metadata.'
+    if (run === metadataRun && key === trackKey.value) {
+      metadataSubmitting.value = false
+      metadataPolling.value = false
+      metadataError.value = 'Could not update metadata.'
+    }
   }
 }
 
@@ -228,14 +267,8 @@ async function loadLyrics() {
   lyricsError.value = ''
   lyricsLoading.value = true
   detail.value = null
-  metadataBusy.value = false
-  metadataError.value = ''
-  metadataRequested = false
+  resetMetadataState()
   artistImageFailed.value = false
-  if (pollTimer) {
-    clearTimeout(pollTimer)
-    pollTimer = null
-  }
 
   loadDetail()
 
@@ -293,10 +326,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   requestId += 1
-  if (pollTimer) {
-    clearTimeout(pollTimer)
-    pollTimer = null
-  }
+  resetMetadataState()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('pointerdown', onPointerDown, true)
 
@@ -473,11 +503,12 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                 type="button"
                 class="hit-target inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 text-xs text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-wait disabled:opacity-50"
                 :disabled="metadataBusy"
+                :aria-busy="metadataPolling"
                 aria-label="Update metadata"
                 @click="refreshMetadata"
               >
                 <Icon name="refresh" class="h-4 w-4" />
-                {{ metadataBusy ? 'Updating metadata…' : 'Update metadata' }}
+                {{ metadataPolling ? 'Updating...' : 'Update metadata' }}
               </button>
               <span v-if="metadataError" class="text-xs text-red-300" role="status" aria-live="polite">
                 {{ metadataError }}
