@@ -47,9 +47,9 @@ function onCoverError(event, item) {
     <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Search</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight">Results for “{{ query }}”</h1>
+        <h1 class="mt-2 font-display text-3xl font-bold tracking-tight break-words line-clamp-2">Results for “{{ query }}”</h1>
       </div>
-      <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+      <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
         {{ total }} results
       </span>
     </header>

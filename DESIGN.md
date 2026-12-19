@@ -11,23 +11,23 @@ colors:
   white: "#ffffff"
 typography:
   display:
-    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
-    fontSize: "2.25rem"
-    fontWeight: 900
+    fontFamily: "Space Grotesk Variable, Space Grotesk, Segoe UI, system-ui, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.025em"
   headline:
-    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Space Grotesk Variable, Space Grotesk, Segoe UI, system-ui, sans-serif"
     fontSize: "1.875rem"
     fontWeight: 700
-    lineHeight: 1.2
+    lineHeight: 1.1
     letterSpacing: "-0.025em"
   title:
-    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Space Grotesk Variable, Space Grotesk, Segoe UI, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
-    lineHeight: 1.4
-    letterSpacing: "0em"
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
   body:
     fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
     fontSize: "0.875rem"
@@ -162,16 +162,16 @@ A near-black, low-chroma shell with one saturated green signal.
 
 ## Typography
 
-**Display / Body / Label Fonts:** Inter, with Segoe UI and system-ui fallbacks. Inter is declared in the theme but no webfont is bundled, so the app renders with the OS fallback until Inter is installed locally. The character is neutral and compact: hierarchy comes from weight, size, and tracking, not from a second typeface.
+**Display / Body / Label Fonts:** Space Grotesk for page, album, artist, playlist, and search titles, the "yt-music-downloader" wordmark, and the Song Detail modal title; Inter for everything else, including track rows, buttons, metadata, chips, and uppercase eyebrows. Both are bundled locally through Fontsource (`@fontsource-variable/space-grotesk` and `@fontsource/inter`) and imported in `src/main.js`; `--font-display` and `--font-sans` are declared in the Tailwind `@theme` block. Space Grotesk tops out at weight 700.
 
 ### Hierarchy
 
-- **Display** (900, 2.25rem/36px, line-height 1, tracking -0.025em): Album titles only.
-- **Headline** (700, 1.875rem/30px, line-height 1.2, tracking -0.025em): Page titles in Home, Artists, and Search.
-- **Title** (600, 1.125rem/18px): Section subheads and card titles; the preview modal title steps up to 24px bold and the Song Detail modal title steps to 24–30px bold.
-- **Body** (400–500, 0.875rem/14px): Track rows, inputs, buttons, and the player track title.
-- **Label** (600, 10–12px, uppercase, 0.2–0.3em tracking): Eyebrows such as "Your library", "Browse", "Preview", and "Jobs"; metadata and counts stay at 12px in normal case.
-- Tabular numerals for track numbers, durations, counts, and time readouts.
+- **Display** (Space Grotesk 700, 2.25–3rem, line-height ~1, tracking -0.025em): Album titles and modal titles; long titles wrap or clamp to two lines instead of truncating.
+- **Headline** (Space Grotesk 700, 1.875rem, line-height 1.1, tracking -0.025em): Page titles in Home, Liked Songs, Artists, Playlists, and Search.
+- **Title** (Inter 600, 1.125rem/18px): Section subheads and card titles; Preview modal artist title uses Space Grotesk 700 24px.
+- **Body** (Inter 400–500, 0.875rem/14px): Track rows, inputs, buttons, and the player track title.
+- **Label** (Inter 600, 11px, uppercase, 0.2–0.3em tracking): Eyebrows such as "Your library", "Browse", "Preview", "Jobs", and song-detail section labels; chips and non-eyebrow metadata sit at 12px in normal case.
+- Tabular numerals (`tabular-nums`) for track numbers, durations, counters, player times, and counts.
 
 ### Named Rules
 

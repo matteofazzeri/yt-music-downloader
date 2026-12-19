@@ -131,7 +131,7 @@ function onCoverError(event) {
             {{ year }}
           </span>
         </div>
-        <h1 class="mt-2 text-4xl font-black tracking-tight truncate">{{ album }}</h1>
+        <h1 class="mt-2 font-display text-4xl font-bold tracking-tight break-words sm:text-5xl">{{ album }}</h1>
         <p class="mt-3 text-sm text-muted flex flex-wrap items-center gap-4">
           <span>{{ trackCount }} track{{ trackCount !== 1 ? 's' : '' }}</span>
           <span>{{ formatTotal(totalDuration) }}</span>

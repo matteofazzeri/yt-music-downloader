@@ -451,7 +451,7 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                 <div class="min-w-0">
                   <h2
                     id="song-detail-title"
-                    class="break-words text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
+                    class="break-words font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
                   >
                     {{ track.title }}
                   </h2>

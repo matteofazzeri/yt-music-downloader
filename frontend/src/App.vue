@@ -579,7 +579,7 @@ onMounted(() => {
           <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-black">
             <Icon name="note" class="h-5 w-5" />
           </span>
-          <span class="text-lg font-bold tracking-tight">yt-music-downloader</span>
+          <span class="font-display text-lg font-bold tracking-tight">yt-music-downloader</span>
         </div>
 
         <nav class="space-y-1 text-sm">

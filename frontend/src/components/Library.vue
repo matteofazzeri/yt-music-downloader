@@ -33,7 +33,7 @@ function isCurrent(track) {
     <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">{{ eyebrow }}</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight">{{ heading }}</h1>
+        <h1 class="mt-2 font-display text-3xl font-bold tracking-tight">{{ heading }}</h1>
       </div>
       <div class="flex items-center gap-3">
         <button
@@ -62,7 +62,7 @@ function isCurrent(track) {
           </svg>
           Shuffle
         </button>
-        <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+        <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ tracks.length }} track{{ tracks.length === 1 ? '' : 's' }}
         </span>
       </div>

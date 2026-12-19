@@ -161,10 +161,10 @@ onUnmounted(() => {
         <header class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4">
           <div class="min-w-0">
             <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Preview</p>
-            <h2 id="preview-title" class="mt-1 truncate text-2xl font-bold">
+            <h2 id="preview-title" class="mt-1 truncate font-display text-2xl font-bold">
               {{ preview.artist }}
             </h2>
-            <p class="mt-1 text-sm text-muted">
+            <p class="mt-1 text-sm text-muted tabular-nums">
               {{ releases.length }} releases · {{ totalTracks }} tracks
             </p>
           </div>

@@ -10,6 +10,8 @@
     "test": "node --test tests/queue.test.js"
   },
   "dependencies": {
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
     "vue": "^3.5.46"
   },
   "devDependencies": {

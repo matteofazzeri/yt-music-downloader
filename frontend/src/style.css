@@ -7,7 +7,15 @@
   --color-accent: #1db954;
   --color-accent-hover: #1ed760;
   --color-muted: #b3b3b3;
+  --font-display: "Space Grotesk Variable", "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+@layer utilities {
+  .transition {
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
 }
 
 :root {
@@ -61,7 +69,25 @@ input {
   opacity: 1;
   translate: 0 0;
   pointer-events: auto;
-  transition: opacity 150ms ease, translate 150ms ease, scale 150ms ease, background-color 150ms ease;
+  transition: opacity 200ms ease-out, translate 200ms ease-out, scale 200ms ease-out, background-color 200ms ease-out;
+}
+
+.card-cover {
+  transition: translate 200ms ease-out;
+}
+
+.cover-zoom {
+  transition: scale 200ms ease-out;
+}
+
+.group:hover .card-cover,
+.group:focus-within .card-cover {
+  translate: 0 -2px;
+}
+
+.group:hover .cover-zoom,
+.group:focus-within .cover-zoom {
+  scale: 1.02;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -90,16 +116,23 @@ input {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 
+  .transition,
+  .card-cover,
+  .cover-zoom,
   .card-play {
-    translate: 0 0;
-    transition: none;
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow !important;
   }
 
+  .group:hover .card-cover,
+  .group:focus-within .card-cover,
+  .group:hover .cover-zoom,
+  .group:focus-within .cover-zoom,
+  .card-play,
   .card-play:hover {
-    scale: 1;
+    translate: none !important;
+    scale: 1 !important;
   }
 }

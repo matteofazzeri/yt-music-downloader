@@ -35,7 +35,7 @@ function isCurrent(track) {
       <div class="min-w-0">
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Playlist</p>
         <div class="mt-2 flex min-w-0 items-center gap-3">
-          <h1 class="truncate text-3xl font-bold tracking-tight">{{ playlist.name }}</h1>
+          <h1 class="font-display text-3xl font-bold tracking-tight break-words line-clamp-2">{{ playlist.name }}</h1>
           <button
             type="button"
             class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring"

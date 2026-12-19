@@ -148,8 +148,8 @@ const albumCards = computed(() =>
     <header class="mb-6">
       <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Browse</p>
       <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <h1 class="text-3xl font-bold tracking-tight">Artists</h1>
-        <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+        <h1 class="font-display text-3xl font-bold tracking-tight">Artists</h1>
+        <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ pluralize(artistNames.length, 'artist', 'artists') }}
         </span>
       </div>
@@ -224,8 +224,8 @@ const albumCards = computed(() =>
     <header class="mb-6">
       <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Artist</p>
       <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <h1 class="truncate text-3xl font-bold tracking-tight">{{ artist }}</h1>
-        <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+        <h1 class="font-display text-3xl font-bold tracking-tight break-words line-clamp-2">{{ artist }}</h1>
+        <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ pluralize(albumCards.length, 'album', 'albums') }}
         </span>
       </div>
