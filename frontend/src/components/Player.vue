@@ -43,6 +43,22 @@ const queueButton = ref(null)
 const playing = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
+const coverFailed = ref(false)
+const coverUsingEmbedded = ref(false)
+
+const coverSrc = computed(() => {
+  if (coverFailed.value) return null
+  if (coverUsingEmbedded.value) return props.track?.cover || null
+  return props.track?.cover_url || props.track?.cover || null
+})
+
+function onCoverError() {
+  if (!coverUsingEmbedded.value && props.track?.cover_url && props.track?.cover) {
+    coverUsingEmbedded.value = true
+  } else {
+    coverFailed.value = true
+  }
+}
 
 function storedVolume() {
   const stored = localStorage.getItem(VOLUME_KEY)
@@ -153,13 +169,14 @@ function updateMediaSession() {
     return
   }
 
+  const artworkSrc = track.cover_url || track.cover
   if (typeof MediaMetadata !== 'undefined') {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title || '',
       artist: track.artist || '',
       album: track.album || '',
-      artwork: track.cover
-        ? [{ src: new URL(track.cover, window.location.href).href }]
+      artwork: artworkSrc
+        ? [{ src: new URL(artworkSrc, window.location.href).href }]
         : [],
     })
   }
@@ -210,6 +227,8 @@ function onKeydown(event) {
 watch(
   () => props.track?.id,
   async () => {
+    coverFailed.value = false
+    coverUsingEmbedded.value = false
     currentTime.value = 0
     duration.value = props.track?.duration ?? 0
     playing.value = false
@@ -270,27 +289,44 @@ defineExpose({
 <template>
   <footer class="border-t border-white/10 bg-panel/95 backdrop-blur">
     <div class="mx-auto flex h-24 max-w-[1600px] items-center gap-3 px-4 sm:gap-6">
-      <div class="flex min-w-0 flex-1 items-center gap-3 sm:w-1/4 sm:flex-none">
-        <img
-          v-if="track?.cover"
-          :src="track.cover"
-          :alt="`${track.album} cover`"
-          class="h-10 w-10 shrink-0 rounded-md object-cover sm:h-14 sm:w-14"
-        />
-        <div v-else class="h-10 w-10 shrink-0 rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900 sm:h-14 sm:w-14" />
+      <button
+        v-if="track"
+        type="button"
+        aria-label="Open song detail"
+        title="Open song detail"
+        class="hit-target group flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left transition hover:bg-white/5 focus-ring sm:w-1/4 sm:flex-none"
+        @click="emit('open-detail')"
+      >
+        <span class="relative block h-10 w-10 shrink-0 overflow-hidden rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900 sm:h-14 sm:w-14">
+          <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+            <Icon name="note" class="h-4 w-4 sm:h-5 sm:w-5" />
+          </span>
+          <img
+            v-if="coverSrc"
+            :src="coverSrc"
+            :alt="`${track.album} cover`"
+            class="relative h-full w-full object-cover"
+            @error="onCoverError"
+          />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-medium group-hover:underline group-hover:underline-offset-2">
+            {{ track.title }}
+          </span>
+          <span class="block truncate text-xs text-muted">
+            {{ track.artist || 'Pick a track' }}
+          </span>
+        </span>
+      </button>
+      <div v-else class="flex min-w-0 flex-1 items-center gap-3 sm:w-1/4 sm:flex-none">
+        <div class="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900 sm:h-14 sm:w-14">
+          <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+            <Icon name="note" class="h-4 w-4 sm:h-5 sm:w-5" />
+          </span>
+        </div>
         <div class="min-w-0 flex-1">
-          <button
-            v-if="track"
-            type="button"
-            aria-label="Open song detail"
-            title="Open song detail"
-            class="hit-target flex max-w-full items-center rounded-sm text-left text-sm font-medium transition hover:underline hover:underline-offset-2 focus-ring"
-            @click="emit('open-detail')"
-          >
-            <span class="truncate">{{ track.title }}</span>
-          </button>
-          <p v-else class="truncate text-sm font-medium">Nothing playing</p>
-          <p class="truncate text-xs text-muted">{{ track?.artist || 'Pick a track' }}</p>
+          <p class="truncate text-sm font-medium">Nothing playing</p>
+          <p class="truncate text-xs text-muted">Pick a track</p>
         </div>
       </div>
 

@@ -110,8 +110,8 @@ Obiettivo: Permettere all'utente di creare raccolte musicali personalizzate (es.
 - [X] Track key canonico (MBID / local:relpath) e mapping in /api/library; favorites e playlist usano lo stesso id.
 - [X] Tabella lyrics (cache LRC/plain/instrumental) e GET /api/tracks/{key} + GET /api/tracks/{key}/lyrics.
 - [X] Provider LRCLIB con User-Agent, timeout e fallback; (ytmusicapi come fallback opzionale).
-- [X] SongDetailDrawer: cover, titolo, artista/album cliccabili, like, playlist, lyrics sincronizzati, credits di base.
-- [X] Apertura da click traccia e dal titolo del Player; seek da riga lyrics; accessibilità e focus.
+- [X] SongDetailModal: modale centrata accessibile (90vh/max-w-5xl, colonna info + pannello lyrics su desktop, sheet full-screen sotto sm), cover, titolo, artista/album cliccabili, like, playlist, lyrics sincronizzati, credits di base.
+- [X] Apertura da click traccia e dal blocco cover/titolo/artista del Player; precedenza `cover_url`; seek da riga lyrics; focus trap, Escape/click esterno e ritorno focus; stato "Updating..." solo durante il polling.
 
 ## 🏷️ Fase 6.5b: Metadata enrichment persistente
 
