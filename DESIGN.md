@@ -218,7 +218,7 @@ A fixed black record shelf. The sidebar is 288px wide with the ink surface, a wh
 
 ### Search Field
 
-A quiet pill that floats over the shelf. The header is sticky with an 80% canvas background, backdrop blur, and a white/5 bottom border. The input is full-width up to 576px, fully rounded, 1px white/10 border, panel background, 8px/16px padding, 14px text, and muted placeholder. Focus changes the border to Spotify Green with no ring or outline.
+A quiet pill that floats over the shelf, with a notification bell at the header's right edge. The header is sticky with an 80% canvas background, backdrop blur, and a white/5 bottom border. The input is full-width up to 576px, fully rounded, 1px white/10 border, panel background, 8px/16px padding, 14px text, and muted placeholder; below sm the header tightens to 8px horizontal padding and 8px gap so the pill and bell fit a 390px viewport. Focus changes the border to Spotify Green with no ring or outline.
 
 ### Track Row
 
@@ -262,7 +262,15 @@ A centered modal for the current track. The overlay is fixed, z-50, black/70 wit
 
 ### Download Panel
 
-A compact control dock inside the shelf. The panel is a 12px-radius, 1px white/10 border with 16px padding. The header pairs "Add music" at 14px semibold with a 10px uppercase 0.2em-tracked "Jobs" label. The mode switch is a two-column grid with 4px gap inside a 12px-radius black/30 well; the active segment is white/10 on white, inactive is muted and moves to white on hover, and both dim to 40% when disabled. The text input is 6px-radius, white/10 bordered, black/30 filled, 8px/12px padded, 14px, and focuses to Spotify Green. The submit button is full-width, 6px-radius, green with black 14px semibold text, brightens on hover, and dims to 50% when disabled. Job chips are full-round, 12px semibold, with queued/running/done/error colors from the status palette.
+A compact control dock inside the shelf. The panel is a 12px-radius, 1px white/10 border with 16px padding. The header pairs "Add music" at 14px semibold with a 10px uppercase 0.2em-tracked "Jobs" label. The mode switch is a two-column grid with 4px gap inside a 12px-radius black/30 well; the active segment is white/10 on white, inactive is muted and moves to white on hover, and both dim to 40% when disabled. The text input is 6px-radius, white/10 bordered, black/30 filled, 8px/12px padded, 14px, and focuses to Spotify Green. The submit button is full-width, 6px-radius, green with black 14px semibold text, brightens on hover, and dims to 50% when disabled. Job chips are full-round, 12px semibold, with queued/running/done/error colors from the status palette. Searches that queue in the background (202) never lock the form: the input clears and a compact "Search queue" list under the button shows each queued/running target with a muted search SVG or an accent spinner and its status chip, while finished searches surface through the notification bell instead of a blocking loader.
+
+### Notification Bell & Dropdown
+
+The header's quiet alert center. A 40px ghost bell button sits at the right of the search pill, muted and brightening to white on white/10 hover; unread notifications add a full-round accent-green badge at its top-right with 10px black semibold tabular text (capped at `99+`), hidden when there are none. `aria-label="Notifications"`, `aria-haspopup="menu"`, and `aria-expanded` describe it. The dropdown is a right-anchored 320px panel (`max-w-[calc(100vw-2rem)]`, 12px radius, panel surface, white/10 hairline, no shadow) that stays inside a 390px viewport: its header pairs a 12px uppercase 0.2em-tracked muted "Notifiche" eyebrow with an accent "Mark all as read" text action, followed by a `max-h-96` scrollable list. Each row is a full-width button with 12px padding and 12px gap: a 32px white/5 circle holding a muted type icon (search, alert, download), a 14px medium title, a 12px muted body clamped to two lines, an 11px tabular relative timestamp ("adesso", "2 min fa"), and a 2px accent unread dot; unread rows take white/5. The empty state is the centered 14px muted sentence "Nessuna notifica". Clicking a row marks it read, closes the menu, and for `search_done` opens the cached artist preview; Esc, outside click, or the bell's trigger closes it, and Esc returns focus to the bell.
+
+### Notification Toast
+
+A transient echo of new notifications. When the 5-second poll (only while the tab is visible) discovers an unread notification, a fixed `z-40` toast appears bottom-right above the player: a 320px (`max-w-[calc(100vw-2rem)]`) 12px-radius panel with a white/10 hairline and panel surface, no shadow, and `role="status"`. It mirrors the bell row — 32px white/5 icon circle, 14px title, clamped 12px muted body — plus an accent "Apri" text action on `search_done` that marks it read and opens the artist preview, and a 40px muted close-icon button. One toast shows at a time, a newer notification replaces it, and it auto-dismisses after about 8 seconds.
 
 ### Preview Modal
 
@@ -270,7 +278,7 @@ A record crate opened over the room. The overlay is fixed, black/75, backdrop-bl
 
 ### Status & Feedback
 
-Functional color, used briefly. Errors are red-300 on red-500/10; running jobs are amber; done is green; queued is neutral. Empty states are plain 14px muted sentences ("No tracks yet. Add an artist from the sidebar."). Loading is "Loading…" in 14px muted. No illustrations and no skeleton shimmer.
+Functional color, used briefly. Errors are red-300 on red-500/10; running jobs are amber; done is green; queued is neutral. Empty states are plain 14px muted sentences ("No tracks yet. Add an artist from the sidebar."). Loading is "Loading…" in 14px muted. No illustrations and no skeleton shimmer. Notifications are quiet panels rather than banners: unread state is a white/5 row with a 2px accent dot, and the bell badge and toast "Apri" action are the only green accents.
 
 ### Named Rules
 

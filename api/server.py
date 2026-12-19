@@ -14,7 +14,7 @@ from urllib.parse import quote
 import uvicorn
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from config import (
@@ -32,6 +32,7 @@ from config import (
 )
 from database import (
     add_favorite,
+    add_notification,
     add_track_to_playlist,
     create_playlist,
     delete_playlist,
@@ -45,7 +46,10 @@ from database import (
     get_track_meta,
     get_track_metadata,
     init_db,
+    list_notifications,
     list_playlists,
+    mark_all_notifications_read,
+    mark_notification_read,
     migrate_track_ids,
     remove_favorite,
     remove_track_from_playlist,
@@ -53,6 +57,7 @@ from database import (
     reorder_playlist,
     save_artist_to_db,
     save_lyrics,
+    unread_count,
 )
 from library import JobLog, _media_path, _read_cover, scan_library
 from logger import get_logger, setup_logging
@@ -152,9 +157,12 @@ class EnrichRequest(BaseModel):
 
 _jobs = {}
 _job_queue = queue.Queue()
-_job_lock = threading.Lock()
+_job_lock = threading.RLock()
 _job_counter = 0
 _worker_started = False
+
+_search_queue = queue.Queue()
+_search_worker_started = False
 
 _enrich_lock = threading.Lock()
 _enrich_status = {
@@ -193,6 +201,8 @@ def _job_json(job, include_log=True):
         "created": job["created"],
         "started": job["started"],
         "finished": job["finished"],
+        "result": job.get("result"),
+        "error": job.get("error"),
     }
 
     if include_log:
@@ -248,8 +258,113 @@ def _worker_loop():
                 with _job_lock:
                     job["state"] = state
                     job["finished"] = time.time()
+
+            try:
+                if state == "done":
+                    add_notification(
+                        "download_done",
+                        "Download complete",
+                        job["target"],
+                        job_id=job["id"],
+                    )
+                else:
+                    add_notification(
+                        "download_error",
+                        "Download failed",
+                        job["target"],
+                        job_id=job["id"],
+                    )
+            except Exception as error:
+                logger.warning("Could not save download notification: %s", error)
         finally:
             _job_queue.task_done()
+
+
+def _search_worker_loop():
+    while True:
+        job_id = _search_queue.get()
+
+        try:
+            with _job_lock:
+                job = _jobs.get(job_id)
+                if not job:
+                    continue
+                job["state"] = "running"
+                job["started"] = time.time()
+
+            target = job["target"]
+            job["_log"].write(f"Searching MusicBrainz for {target}...\n")
+            state = "error"
+            result = None
+            error = None
+            started = time.time()
+
+            try:
+                from music import preview_artist
+
+                data = preview_artist(target)
+                save_artist_to_db(data)
+                releases = data.get("releases") or []
+                track_count = sum(
+                    len(release.get("tracks") or []) for release in releases
+                )
+                artist = data.get("artist") or target
+                result = {
+                    "artist": artist,
+                    "releases": len(releases),
+                    "tracks": track_count,
+                }
+                state = "done"
+                elapsed = time.time() - started
+                logger.info(
+                    "Search completed for %s in %.1fs (%d releases, %d tracks)",
+                    artist,
+                    elapsed,
+                    len(releases),
+                    track_count,
+                )
+                job["_log"].write(
+                    f"Found {len(releases)} releases ({track_count} tracks) "
+                    f"in {elapsed:.1f}s\n"
+                )
+            except LookupError:
+                error = "Artist not found"
+                logger.warning("Search failed for %s: artist not found", target)
+                job["_log"].write(f"{error}\n")
+            except Exception as exc:
+                error = str(exc) or "Search failed"
+                logger.exception("Search failed for %s", target)
+                job["_log"].write(f"{error}\n")
+            finally:
+                with _job_lock:
+                    job["state"] = state
+                    job["finished"] = time.time()
+                    job["result"] = result
+                    job["error"] = error
+
+            try:
+                if state == "done":
+                    add_notification(
+                        "search_done",
+                        f"Search ready: {result['artist']}",
+                        f"{result['releases']} releases · {result['tracks']} tracks",
+                        job_id=job["id"],
+                        artist=result["artist"],
+                    )
+                else:
+                    add_notification(
+                        "search_error",
+                        f"Search failed: {target}",
+                        error,
+                        job_id=job["id"],
+                        artist=target,
+                    )
+            except Exception as notification_error:
+                logger.warning(
+                    "Could not save search notification: %s", notification_error
+                )
+        finally:
+            _search_queue.task_done()
 
 
 def _ensure_worker():
@@ -263,9 +378,40 @@ def _ensure_worker():
     threading.Thread(target=_worker_loop, name="download-worker", daemon=True).start()
 
 
+def _ensure_search_worker():
+    global _search_worker_started
+
+    with _job_lock:
+        if _search_worker_started:
+            return
+        _search_worker_started = True
+
+    threading.Thread(
+        target=_search_worker_loop, name="search-worker", daemon=True
+    ).start()
+
+
 def _enqueue_job(job_id):
     _ensure_worker()
     _job_queue.put(job_id)
+
+
+def _enqueue_search_job(job_id):
+    _ensure_search_worker()
+    _search_queue.put(job_id)
+
+
+def _find_search_job(target):
+    wanted = target.casefold()
+    with _job_lock:
+        for job in _jobs.values():
+            if (
+                job["mode"] == "search"
+                and job["state"] in ("queued", "running")
+                and job["target"].casefold() == wanted
+            ):
+                return job
+    return None
 
 
 def _enrich_snapshot():
@@ -787,7 +933,9 @@ def cover(track: str = ""):
 
 
 @app.post("/api/search")
-def search(payload: SearchRequest):
+def search(payload: SearchRequest, background_tasks: BackgroundTasks):
+    global _job_counter
+
     target = payload.target.strip()
 
     if not target:
@@ -796,20 +944,48 @@ def search(payload: SearchRequest):
             detail="target must not be empty.",
         )
 
-    from music import preview_artist
-
     cached = get_cached_artist(target)
     if cached:
         logger.info("Returning cached data for %s", target)
         return cached
 
-    try:
-        data = preview_artist(target)
-    except LookupError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+    with _job_lock:
+        existing = _find_search_job(target)
+        if existing:
+            return JSONResponse(
+                status_code=202,
+                content={
+                    "job": _job_json(existing, include_log=False),
+                    "queued": True,
+                },
+            )
 
-    save_artist_to_db(data)
-    return data
+        _job_counter += 1
+        job = {
+            "id": _job_counter,
+            "mode": "search",
+            "target": target,
+            "state": "queued",
+            "created": time.time(),
+            "started": None,
+            "finished": None,
+            "result": None,
+            "error": None,
+            "_log": JobLog(),
+            "tracks": [],
+        }
+        _jobs[job["id"]] = job
+
+        if len(_jobs) > 50:
+            for old_id in sorted(_jobs)[:-50]:
+                _jobs.pop(old_id, None)
+
+    background_tasks.add_task(_enqueue_search_job, job["id"])
+
+    return JSONResponse(
+        status_code=202,
+        content={"job": _job_json(job, include_log=False), "queued": True},
+    )
 
 
 @app.post("/api/download", status_code=202)
@@ -876,6 +1052,8 @@ def download(payload: DownloadRequest, background_tasks: BackgroundTasks):
             "created": time.time(),
             "started": None,
             "finished": None,
+            "result": None,
+            "error": None,
             "_log": JobLog(),
             "tracks": tracks,
         }
@@ -895,6 +1073,26 @@ def jobs():
     with _job_lock:
         items = sorted(_jobs.values(), key=lambda job: job["id"], reverse=True)[:20]
         return {"jobs": [_job_json(job) for job in items]}
+
+
+@app.get("/api/notifications")
+def notifications():
+    return {
+        "notifications": list_notifications(50),
+        "unread": unread_count(),
+    }
+
+
+@app.post("/api/notifications/read-all")
+def notifications_read_all():
+    updated = mark_all_notifications_read()
+    return {"updated": updated, "unread": 0}
+
+
+@app.post("/api/notifications/{notification_id}/read")
+def notification_read(notification_id: int):
+    mark_notification_read(notification_id)
+    return {"id": notification_id, "read": True, "unread": unread_count()}
 
 
 def parse_args():

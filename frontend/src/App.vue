@@ -5,6 +5,7 @@ import ArtistsView from './components/ArtistsView.vue'
 import DownloadForm from './components/DownloadForm.vue'
 import Icon from './components/Icon.vue'
 import Library from './components/Library.vue'
+import NotificationBell from './components/NotificationBell.vue'
 import Player from './components/Player.vue'
 import PlaylistView from './components/PlaylistView.vue'
 import QueuePanel from './components/QueuePanel.vue'
@@ -38,6 +39,7 @@ const currentTime = ref(0)
 const shuffle = ref(false)
 const repeat = ref('off')
 const player = ref(null)
+const downloadForm = ref(null)
 
 const REPEAT_MODES = ['off', 'all', 'one']
 
@@ -102,6 +104,10 @@ const hasPrevious = computed(
 const hasNext = computed(
   () => nextIndex(currentIndex.value, playQueue.value.length, repeat.value) !== currentIndex.value,
 )
+
+function openArtistPreview(name) {
+  downloadForm.value?.openArtist(name)
+}
 
 async function loadLibrary() {
   loading.value = true
@@ -686,6 +692,7 @@ onMounted(() => {
         </div>
 
         <DownloadForm
+          ref="downloadForm"
           :library-tracks="tracks"
           :current-track="currentTrack"
           @download-completed="loadLibrary"
@@ -693,15 +700,16 @@ onMounted(() => {
       </aside>
 
       <main class="min-w-0 flex-1 overflow-y-auto">
-        <header class="sticky top-0 z-10 flex items-center gap-4 border-b border-white/5 bg-canvas/80 px-6 py-4 backdrop-blur">
+        <header class="sticky top-0 z-10 flex items-center gap-2 border-b border-white/5 bg-canvas/80 px-2 py-4 backdrop-blur sm:gap-4 sm:px-6">
           <input
             :value="searchQuery"
             type="search"
             aria-label="Search songs, albums, artists"
             placeholder="Search songs, albums, artists"
-            class="w-full max-w-xl rounded-full border border-white/10 bg-panel px-4 py-2 text-sm placeholder:text-muted focus:border-accent focus:outline-none"
+            class="min-w-0 w-full max-w-xl rounded-full border border-white/10 bg-panel px-4 py-2 text-sm placeholder:text-muted focus:border-accent focus:outline-none"
             @input="onSearchInput"
           />
+          <NotificationBell class="ml-auto" @open-artist="openArtistPreview" />
         </header>
         <div class="px-5 pb-8 pt-0 sm:px-8">
           <p v-if="error" class="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ error }}</p>
