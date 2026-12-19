@@ -65,14 +65,36 @@ Personal Python music pipeline: YouTube URL or artist name → MusicBrainz disco
 
 ## Git Workflow
 
-- **Dopo ogni modifica significativa che completa un task o un sotto-task, esegui automaticamente un commit.**
-- Usa messaggi di commit chiari e descrittivi, seguendo la specifica Conventional Commits (es. `feat: ...`, `fix: ...`, `refactor: ...`).
-- Esegui prima `git add -A` per includere tutte le modifiche.
-- Feature branches are local by default: do not push them unless a PR or backup is explicitly requested. Merge into `develop` locally and push `develop` instead.
+### Session start (mandatory — before reading or editing code)
+
+1. `git fetch origin --prune`
+2. `git status -sb`
+3. `git branch --show-current`
+
+- **Never edit or commit directly on `main`.** `main` is release-only; all work happens on `develop` (or a feature branch off `develop`).
+- If the current branch is `main`, stop and switch: `git checkout develop`. If `develop` is behind, `git pull --ff-only` first. If the working tree is dirty, stop and ask the user — do not stash, discard, or overwrite.
+- If `develop` has diverged from `origin/develop` (ahead and behind), stop and report. Never force push, rebase, or `reset --hard` on shared branches.
+- Read the current branch and its upstream in your first response so the user can see where you are working.
+
+### Feature branches
+
+- Use a **feature branch** off `develop` for anything non-trivial or potentially breaking: new features, UI restructures, API/DB schema changes, dependency changes, multi-file refactors, multi-step reworks.
+  - `git checkout develop && git pull --ff-only`
+  - `git checkout -b feat/<short-slug>` (or `fix/<slug>`, `chore/<slug>`, `docs/<slug>`)
+- Small, low-risk changes (single-file docs, small copy fixes, one-file bugfix) may be committed on `develop` directly — but still **never on `main`**.
+- Feature branches are local by default: do not push them unless a PR or backup is explicitly requested. Merge into `develop` locally (`git merge --no-ff <branch>`) and push `develop` only when the user asks.
 - If a feature branch was pushed, delete it after merge: `git push origin --delete <branch>` and `git branch -d <branch>`.
 - `develop` and `main` are the only branches on GitHub (plus tags).
 
-## graphify
+### Commits
+
+- **Dopo ogni modifica significativa che completa un task o un sotto-task, esegui automaticamente un commit.**
+- Usa messaggi di commit chiari e descrittivi, seguendo la specifica Conventional Commits (es. `feat: ...`, `fix: ...`, `refactor: ...`).
+- Esegui prima `git add -A` per includere tutte le modifiche.
+- Never force push to `main` or `develop`. Never rewrite history (rebase of pushed commits, `filter-repo`, `reset --hard`) without explicit user approval.
+- At the end of every session, report: current branch, commits created, push status, `git status`.
+
+## Graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships. Only graphify-out/graph.json is tracked; the rest of graphify-out/ is gitignored.
 
