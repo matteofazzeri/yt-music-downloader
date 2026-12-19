@@ -68,6 +68,9 @@ Personal Python music pipeline: YouTube URL or artist name → MusicBrainz disco
 - **Dopo ogni modifica significativa che completa un task o un sotto-task, esegui automaticamente un commit.**
 - Usa messaggi di commit chiari e descrittivi, seguendo la specifica Conventional Commits (es. `feat: ...`, `fix: ...`, `refactor: ...`).
 - Esegui prima `git add -A` per includere tutte le modifiche.
+- Feature branches are local by default: do not push them unless a PR or backup is explicitly requested. Merge into `develop` locally and push `develop` instead.
+- If a feature branch was pushed, delete it after merge: `git push origin --delete <branch>` and `git branch -d <branch>`.
+- `develop` and `main` are the only branches on GitHub (plus tags).
 
 ## graphify
 
