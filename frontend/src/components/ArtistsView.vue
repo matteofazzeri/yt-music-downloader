@@ -14,6 +14,7 @@ const meta = ref(null)
 const metaLoading = ref(false)
 const metaError = ref('')
 const artistImageFailed = ref(false)
+const bioExpanded = ref(false)
 
 let metaRequestId = 0
 
@@ -23,6 +24,7 @@ async function loadArtistMeta() {
   meta.value = null
   metaError.value = ''
   artistImageFailed.value = false
+  bioExpanded.value = false
 
   if (!artist) {
     metaLoading.value = false
@@ -57,6 +59,7 @@ function onArtistImageError() {
 }
 
 const artistBio = computed(() => meta.value?.bio || '')
+const bioIsLong = computed(() => artistBio.value.length > 220)
 const artistGenres = computed(() =>
   Array.isArray(meta.value?.genres) ? meta.value.genres : [],
 )
@@ -145,11 +148,11 @@ const albumCards = computed(() =>
 
 <template>
   <section v-if="!artist">
-    <header class="mb-6">
+    <header class="py-6 sm:py-8">
       <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Browse</p>
-      <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <h1 class="text-3xl font-bold tracking-tight">Artists</h1>
-        <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+      <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
+        <h1 class="font-display text-3xl font-bold tracking-tight">Artists</h1>
+        <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ pluralize(artistNames.length, 'artist', 'artists') }}
         </span>
       </div>
@@ -159,11 +162,11 @@ const albumCards = computed(() =>
       No artists yet. Add one from the sidebar.
     </p>
 
-    <div v-else class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
+    <div v-else class="grid grid-cols-2 gap-5 md:grid-cols-4 lg:grid-cols-5">
       <article
         v-for="name in artistNames"
         :key="name"
-        class="group relative rounded-xl bg-panel p-4 transition hover:bg-white/10"
+        class="group relative rounded-xl border border-white/10 bg-panel p-5 transition hover:border-white/20"
         :class="isCurrentArtist(name) ? 'ring-1 ring-accent/60' : ''"
       >
         <button
@@ -173,14 +176,15 @@ const albumCards = computed(() =>
           @click="emit('select-artist', name)"
         />
 
-        <div class="relative mb-4">
-          <div class="relative aspect-square overflow-hidden rounded-full bg-gradient-to-br" :class="gradient(name)">
-            <span
-              class="absolute inset-0 flex items-center justify-center text-2xl font-semibold tracking-tight text-white/85"
+        <div class="card-cover relative mb-4">
+          <div class="relative aspect-square overflow-hidden rounded-full">
+            <div
+              class="cover-zoom absolute inset-0 flex items-center justify-center bg-gradient-to-br text-3xl font-semibold tracking-tight text-white/85"
+              :class="gradient(name)"
               aria-hidden="true"
             >
               {{ artistInitials(name) }}
-            </span>
+            </div>
           </div>
           <button
             type="button"
@@ -192,8 +196,8 @@ const albumCards = computed(() =>
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <h3 class="min-w-0 truncate font-semibold">{{ name }}</h3>
+        <div class="flex items-start gap-2">
+          <h3 class="min-w-0 line-clamp-2 break-words font-semibold">{{ name }}</h3>
           <span
             v-if="isCurrentArtist(name)"
             class="inline-flex shrink-0 items-center text-accent"
@@ -204,7 +208,7 @@ const albumCards = computed(() =>
             <Icon name="note" class="h-4 w-4" />
           </span>
         </div>
-        <p class="text-sm text-muted flex flex-col gap-0.5">
+        <p class="flex flex-col gap-0.5 text-xs tabular-nums text-muted">
           <span>{{ artistSummary(name).albums }}</span>
           <span>{{ artistSummary(name).tracks }}</span>
         </p>
@@ -215,30 +219,30 @@ const albumCards = computed(() =>
   <section v-else>
     <button
       type="button"
-      class="hit-target mb-6 inline-flex items-center gap-2 rounded-md text-sm text-muted transition hover:text-white focus-ring"
+      class="hit-target mt-6 inline-flex items-center gap-2 rounded-md text-sm text-muted transition hover:text-white focus-ring"
       @click="emit('back')"
     >
       <Icon name="arrow-left" class="h-4 w-4" /> All artists
     </button>
 
-    <header class="mb-6">
+    <header class="py-6 sm:py-8">
       <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Artist</p>
-      <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <h1 class="truncate text-3xl font-bold tracking-tight">{{ artist }}</h1>
-        <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+      <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
+        <h1 class="font-display text-3xl font-bold tracking-tight break-words line-clamp-2">{{ artist }}</h1>
+        <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ pluralize(albumCards.length, 'album', 'albums') }}
         </span>
       </div>
     </header>
 
-    <div class="mb-6 rounded-xl border border-white/10 bg-panel/60 p-4">
-      <div class="flex gap-4">
+    <div class="mb-8 rounded-xl border border-white/10 bg-panel p-5">
+      <div class="flex gap-5">
         <div
-          class="relative h-24 w-24 shrink-0 overflow-hidden rounded-full border border-white/10 bg-gradient-to-br"
+          class="relative h-28 w-28 shrink-0 overflow-hidden rounded-full border border-white/10 bg-gradient-to-br"
           :class="gradient(artist)"
         >
           <span
-            class="absolute inset-0 flex items-center justify-center text-2xl font-semibold tracking-tight text-white/85"
+            class="absolute inset-0 flex items-center justify-center text-3xl font-semibold tracking-tight text-white/85"
             aria-hidden="true"
           >
             {{ artistInitials(artist) }}
@@ -255,12 +259,23 @@ const albumCards = computed(() =>
         <div class="min-w-0 flex-1">
           <p v-if="metaLoading" class="text-sm text-muted">Loading artist metadata…</p>
           <template v-else>
-            <p
-              v-if="artistBio"
-              class="max-h-28 overflow-y-auto whitespace-pre-line pr-2 text-sm leading-6 text-muted"
-            >
-              {{ artistBio }}
-            </p>
+            <template v-if="artistBio">
+              <p
+                class="whitespace-pre-line text-sm leading-6 text-muted"
+                :class="!bioExpanded ? 'line-clamp-4' : ''"
+              >
+                {{ artistBio }}
+              </p>
+              <button
+                v-if="bioIsLong"
+                type="button"
+                class="hit-target mt-1 inline-flex items-center rounded-sm text-xs font-medium text-white transition hover:underline hover:underline-offset-2 focus-ring"
+                :aria-expanded="bioExpanded"
+                @click="bioExpanded = !bioExpanded"
+              >
+                {{ bioExpanded ? 'Mostra meno' : 'Mostra tutto' }}
+              </button>
+            </template>
             <p v-else-if="meta && !lastfmConfigured" class="text-xs leading-5 text-muted">
               Artist bio requires a Last.fm API key.
             </p>
@@ -268,11 +283,11 @@ const albumCards = computed(() =>
               {{ metaError || (meta ? 'No artist bio available.' : 'No artist metadata available.') }}
             </p>
 
-            <div v-if="artistGenres.length" class="mt-3 flex flex-wrap gap-1.5">
+            <div v-if="artistGenres.length" class="mt-4 flex flex-wrap gap-1.5">
               <span
                 v-for="genre in artistGenres"
                 :key="genre"
-                class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
               >
                 {{ genre }}
               </span>
@@ -301,11 +316,11 @@ const albumCards = computed(() =>
 
     <p v-if="!albumCards.length" class="text-sm text-muted">No albums for this artist.</p>
 
-    <div v-else class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
+    <div v-else class="grid grid-cols-2 gap-5 md:grid-cols-4 lg:grid-cols-5">
       <article
         v-for="card in albumCards"
         :key="card.name"
-        class="group relative rounded-xl bg-panel p-4 transition hover:bg-white/10"
+        class="group relative rounded-xl border border-white/10 bg-panel p-5 transition hover:border-white/20"
         :class="isCurrentAlbum(card) ? 'ring-1 ring-accent/60' : ''"
       >
         <button
@@ -315,18 +330,20 @@ const albumCards = computed(() =>
           @click="emit('select-album', card.name)"
         />
 
-        <div class="relative mb-4 aspect-square overflow-hidden rounded-lg bg-gradient-to-br" :class="gradient(card.name)">
-          <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
-            <Icon name="note" class="h-6 w-6" />
-          </span>
-          <img
-            v-if="card.cover_url || card.cover"
-            :key="card.cover_url || card.cover"
-            :src="card.cover_url || card.cover"
-            :alt="`${card.name} cover`"
-            class="relative h-full w-full object-cover"
-            @error="onCoverError($event, card)"
-          />
+        <div class="card-cover relative mb-4">
+          <div class="relative aspect-square overflow-hidden rounded-lg bg-gradient-to-br" :class="gradient(card.name)">
+            <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+              <Icon name="note" class="h-9 w-9" />
+            </span>
+            <img
+              v-if="card.cover_url || card.cover"
+              :key="card.cover_url || card.cover"
+              :src="card.cover_url || card.cover"
+              :alt="`${card.name} cover`"
+              class="cover-zoom relative h-full w-full object-cover"
+              @error="onCoverError($event, card)"
+            />
+          </div>
           <button
             type="button"
             :aria-label="`Play ${card.name}`"
@@ -337,8 +354,8 @@ const albumCards = computed(() =>
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <h3 class="min-w-0 truncate font-semibold">{{ card.name }}</h3>
+        <div class="flex items-start gap-2">
+          <h3 class="min-w-0 line-clamp-2 break-words font-semibold">{{ card.name }}</h3>
           <span
             v-if="isCurrentAlbum(card)"
             class="inline-flex shrink-0 items-center text-accent"
@@ -349,7 +366,7 @@ const albumCards = computed(() =>
             <Icon name="note" class="h-4 w-4" />
           </span>
         </div>
-        <p class="text-sm text-muted">{{ pluralize(card.count, 'track', 'tracks') }}</p>
+        <p class="text-xs tabular-nums text-muted">{{ pluralize(card.count, 'track', 'tracks') }}</p>
       </article>
     </div>
   </section>

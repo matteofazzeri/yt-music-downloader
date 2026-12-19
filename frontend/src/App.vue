@@ -387,6 +387,17 @@ function shuffleLiked() {
   }
 }
 
+function playAllLibrary() {
+  if (tracks.value.length) playAt(tracks.value, tracks.value[0])
+}
+
+function shuffleLibrary() {
+  if (tracks.value.length) {
+    shuffle.value = true
+    playAt(tracks.value, tracks.value[0])
+  }
+}
+
 function clearSearch() {
   searchQuery.value = ''
 }
@@ -579,7 +590,7 @@ onMounted(() => {
           <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-black">
             <Icon name="note" class="h-5 w-5" />
           </span>
-          <span class="text-lg font-bold tracking-tight">yt-music-downloader</span>
+          <span class="font-display text-lg font-bold tracking-tight">yt-music-downloader</span>
         </div>
 
         <nav class="space-y-1 text-sm">
@@ -619,7 +630,7 @@ onMounted(() => {
               <p class="px-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Playlists</p>
               <button
                 type="button"
-                class="hit-target inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition hover:bg-white/5 hover:text-white focus-ring"
+                class="hit-target inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium text-muted transition hover:bg-white/5 hover:text-white focus-ring"
                 aria-label="New playlist"
                 @click="createPlaylist"
               >
@@ -647,7 +658,7 @@ onMounted(() => {
                 @click="showPlaylist(playlist.id)"
               >
                 <span class="truncate">{{ playlist.name }}</span>
-                <span class="shrink-0 text-[11px] tabular-nums text-muted">{{ playlist.track_count }}</span>
+                <span class="shrink-0 text-xs tabular-nums text-muted">{{ playlist.track_count }}</span>
               </button>
             </div>
           </section>
@@ -692,7 +703,7 @@ onMounted(() => {
             @input="onSearchInput"
           />
         </header>
-        <div class="p-6">
+        <div class="px-5 pb-8 pt-0 sm:px-8">
           <p v-if="error" class="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ error }}</p>
           <p v-else-if="loading" class="text-sm text-muted">Loading…</p>
           <template v-else>
@@ -701,7 +712,10 @@ onMounted(() => {
               :tracks="tracks"
               :playlists="playlists"
               :current-track="currentTrack"
+              :shuffle="shuffle"
               @select-track="playTrack"
+              @play-all="playAllLibrary"
+              @shuffle-all="shuffleLibrary"
               @add-to-playlist="addTrackToPlaylist"
               @new-playlist="addTrackToNewPlaylist"
             />
@@ -710,7 +724,6 @@ onMounted(() => {
               :tracks="likedTracks"
               :playlists="playlists"
               :current-track="currentTrack"
-              :show-actions="true"
               :shuffle="shuffle"
               eyebrow="Your favorites"
               heading="Liked Songs"

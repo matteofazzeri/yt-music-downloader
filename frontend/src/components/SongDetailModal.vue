@@ -413,7 +413,7 @@ watch(activeLineIndex, () => scrollActiveLine(true))
         tabindex="-1"
         class="flex h-full w-full flex-col overflow-hidden bg-panel outline-none sm:h-[90vh] sm:max-h-[90vh] sm:max-w-5xl sm:rounded-2xl sm:border sm:border-white/10 sm:shadow-2xl"
       >
-        <header class="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-4 py-3 sm:px-6">
+        <header class="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 px-5 py-3.5 sm:px-6">
           <p class="text-[11px] font-semibold uppercase tracking-[0.3em] text-muted">
             Song detail
           </p>
@@ -430,33 +430,35 @@ watch(activeLineIndex, () => scrollActiveLine(true))
 
         <div class="min-h-0 flex-1 overflow-y-auto sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:overflow-hidden">
           <div class="min-w-0 bg-panel sm:min-h-0 sm:overflow-y-auto sm:border-r sm:border-white/10">
-            <div class="flex flex-col gap-6 p-4 sm:p-6">
-              <div class="flex flex-col gap-4">
-                <div class="relative aspect-square w-44 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black sm:w-56">
-                  <span
-                    class="absolute inset-0 flex items-center justify-center text-white/20"
-                    aria-hidden="true"
-                  >
-                    <Icon name="note" class="h-7 w-7" />
-                  </span>
-                  <img
-                    v-if="coverSrc"
-                    :src="coverSrc"
-                    :alt="`${track.album} cover`"
-                    class="relative h-full w-full object-cover"
-                    @error="onCoverError"
-                  />
+            <div class="flex flex-col gap-6 p-5 sm:p-6">
+              <div class="flex flex-col gap-5">
+                <div class="group relative aspect-square w-52 shrink-0 sm:w-full">
+                  <div class="card-cover relative h-full w-full overflow-hidden rounded-xl bg-gradient-to-br from-zinc-700 to-black">
+                    <span
+                      class="absolute inset-0 flex items-center justify-center text-white/20"
+                      aria-hidden="true"
+                    >
+                      <Icon name="note" class="h-10 w-10" />
+                    </span>
+                    <img
+                      v-if="coverSrc"
+                      :src="coverSrc"
+                      :alt="`${track.album} cover`"
+                      class="cover-zoom relative h-full w-full object-cover"
+                      @error="onCoverError"
+                    />
+                  </div>
                 </div>
 
                 <div class="min-w-0">
                   <h2
                     id="song-detail-title"
-                    class="break-words text-2xl font-bold leading-tight tracking-tight sm:text-3xl"
+                    class="break-words font-display text-3xl font-bold leading-[1.05] tracking-tight sm:text-4xl"
                   >
                     {{ track.title }}
                   </h2>
 
-                  <div class="mt-1 flex flex-wrap items-center gap-x-1">
+                  <div class="mt-2 flex flex-wrap items-center gap-x-1">
                     <button
                       type="button"
                       class="hit-target inline-flex max-w-full items-center rounded-md px-1 text-left text-sm font-medium text-white transition hover:bg-white/5 hover:underline hover:underline-offset-2 focus-ring"
@@ -474,28 +476,28 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                     </button>
                   </div>
 
-                  <div class="mt-3 flex flex-wrap gap-1.5">
+                  <div class="mt-4 flex flex-wrap gap-1.5">
                     <span
                       v-if="track.type"
-                      class="max-w-full truncate rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                      class="max-w-full truncate rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
                     >
                       {{ track.type }}
                     </span>
                     <span
                       v-if="track.year"
-                      class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] tabular-nums text-muted"
+                      class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs tabular-nums text-muted"
                     >
                       {{ track.year }}
                     </span>
                     <span
                       v-if="releaseDate"
-                      class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] tabular-nums text-muted"
+                      class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs tabular-nums text-muted"
                     >
                       {{ releaseDate }}
                     </span>
                     <span
                       v-if="label"
-                      class="max-w-full truncate rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                      class="max-w-full truncate rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
                     >
                       {{ label }}
                     </span>
@@ -522,7 +524,7 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                 </div>
               </div>
 
-              <section class="border-t border-white/10 pt-4">
+              <section class="border-t border-white/10 pt-5">
                 <h3 class="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
                   Details
                 </h3>
@@ -532,11 +534,11 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                   <span class="tabular-nums">{{ formatTime(track.duration, '0:00') }}</span>
                 </div>
 
-                <div v-if="genres.length" class="mt-3 flex flex-wrap gap-1.5">
+                <div v-if="genres.length" class="mt-4 flex flex-wrap gap-1.5">
                   <span
                     v-for="genre in genres"
                     :key="genre"
-                    class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                    class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
                   >
                     {{ genre }}
                   </span>
@@ -578,7 +580,7 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                 </p>
               </section>
 
-              <section class="border-t border-white/10 pt-4">
+              <section class="border-t border-white/10 pt-5">
                 <h3 class="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">
                   About the artist
                 </h3>

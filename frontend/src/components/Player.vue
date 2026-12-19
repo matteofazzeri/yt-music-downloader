@@ -299,13 +299,13 @@ defineExpose({
       >
         <span class="relative block h-10 w-10 shrink-0 overflow-hidden rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900 sm:h-14 sm:w-14">
           <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
-            <Icon name="note" class="h-4 w-4 sm:h-5 sm:w-5" />
+            <Icon name="note" class="h-5 w-5 sm:h-6 sm:w-6" />
           </span>
           <img
             v-if="coverSrc"
             :src="coverSrc"
             :alt="`${track.album} cover`"
-            class="relative h-full w-full object-cover"
+            class="cover-zoom relative h-full w-full object-cover"
             @error="onCoverError"
           />
         </span>
@@ -321,7 +321,7 @@ defineExpose({
       <div v-else class="flex min-w-0 flex-1 items-center gap-3 sm:w-1/4 sm:flex-none">
         <div class="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900 sm:h-14 sm:w-14">
           <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
-            <Icon name="note" class="h-4 w-4 sm:h-5 sm:w-5" />
+            <Icon name="note" class="h-5 w-5 sm:h-6 sm:w-6" />
           </span>
         </div>
         <div class="min-w-0 flex-1">
@@ -407,7 +407,7 @@ defineExpose({
           </button>
         </div>
 
-        <div class="flex w-full min-w-0 max-w-xl items-center gap-2 text-[11px] text-muted sm:gap-3">
+        <div class="flex w-full min-w-0 max-w-xl items-center gap-2 text-xs text-muted sm:gap-3">
           <span class="w-10 shrink-0 text-right tabular-nums">{{ formatTime(currentTime, '0:00') }}</span>
           <input
             type="range"

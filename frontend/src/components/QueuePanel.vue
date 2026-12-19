@@ -40,7 +40,7 @@ onUnmounted(() => {
       <header class="flex items-start justify-between gap-4 border-b border-white/10 px-4 py-3">
         <div>
           <p class="text-[11px] font-semibold uppercase tracking-[0.3em] text-muted">Queue</p>
-          <p class="mt-1 text-xs text-muted">
+          <p class="mt-1 text-xs tabular-nums text-muted">
             {{ tracks.length }} {{ tracks.length === 1 ? 'track' : 'tracks' }}
           </p>
         </div>
@@ -80,7 +80,7 @@ onUnmounted(() => {
             >
               <Icon name="note" class="h-4 w-4" />
             </span>
-            <span v-else class="w-4 shrink-0 text-right text-[11px] tabular-nums text-muted">
+            <span v-else class="w-4 shrink-0 text-right text-xs tabular-nums text-muted">
               {{ index + 1 }}
             </span>
             <span class="min-w-0 flex-1">

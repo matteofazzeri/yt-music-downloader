@@ -77,6 +77,13 @@ Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
 - [X] **Coda Visiva**: Pannello laterale con la coda, salto diretto, rimozione dei brani non in riproduzione e riordino con frecce ↑/↓.
 - [X] **Indicatori UI**: Nella ricerca/viste album, mostrare un check verde per le tracce/album già scaricati.
 
+## 🎨 Fase 4.5: Night Gallery visual direction (UI polish)
+
+- [X] **Tipografia**: Space Grotesk Variable per wordmark, titoli pagina/album/artista/playlist e Song Detail; Inter per body/metadata; numeri tabulari su durate, contatori, indici e tempi del player; font bundle locale via Fontsource.
+- [X] **Spaziatura editoriale**: header pagina ad aria con padding verticale 24–32px, righe più ariose, chip/metadati a 12px, titoli lunghi clamps a due righe.
+- [X] **Card e copertine**: pannelli `#181818` con hairline `white/10`, padding 20px, radius 12px, cover-first; fallback iniziali/nota SVG; AlbumView con copertina protagonista 208/240px e gerarchia meta/Play/Shuffle; SongDetailModal con cover protagonista, pannello lyrics dedicato e sheet full-screen sotto `sm`.
+- [X] **Micro-interazioni e polish**: lift 2px + zoom 1.02 in-mask su hover/focus-within (disattivati con `prefers-reduced-motion`), FAB play rivelato su hover/focus-within, Home con Play/Shuffle disabilitati se vuota, bio clampata con "Mostra tutto"/"Mostra meno" senza scroll annidato, PlaylistView mobile con toggle Edit/Done e cuore sempre visibile, cue play su `focus-visible` in AlbumView.
+
 ## ❤️ Fase 5: Funzionalità Extra
 
 - [X] **Liked Songs**: Aggiungere una tabella `favorites` nel DB e un cuore accanto a ogni traccia per salvare i brani preferiti in una playlist "Liked Songs".
