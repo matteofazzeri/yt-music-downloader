@@ -112,7 +112,7 @@ onUnmounted(close)
       ref="menu"
       role="menu"
       :aria-label="`Add ${track.title} to playlist`"
-      class="fixed z-40 max-h-72 overflow-y-auto rounded-lg border border-white/10 bg-panel p-1.5 text-sm"
+      class="fixed z-[60] max-h-72 overflow-y-auto rounded-lg border border-white/10 bg-panel p-1.5 text-sm"
       :style="menuStyle"
       @click.stop
     >

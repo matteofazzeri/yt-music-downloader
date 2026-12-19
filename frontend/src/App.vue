@@ -9,7 +9,7 @@ import Player from './components/Player.vue'
 import PlaylistView from './components/PlaylistView.vue'
 import QueuePanel from './components/QueuePanel.vue'
 import SearchView from './components/SearchView.vue'
-import SongDetailDrawer from './components/SongDetailDrawer.vue'
+import SongDetailModal from './components/SongDetailModal.vue'
 import { nextIndex, previousIndex, shuffleWithFirst } from './queue.js'
 
 const tracks = ref([])
@@ -497,6 +497,16 @@ function closeDetail() {
   detailOpen.value = false
 }
 
+function selectArtistFromDetail(name) {
+  selectArtist(name)
+  closeDetail()
+}
+
+function selectAlbumFromDetail(artistName, albumName) {
+  openSearchAlbum(artistName, albumName)
+  closeDetail()
+}
+
 function onTimeUpdate(seconds) {
   currentTime.value = seconds
 }
@@ -798,15 +808,15 @@ onMounted(() => {
       @move="moveQueueTrack"
     />
 
-    <SongDetailDrawer
+    <SongDetailModal
       v-if="detailOpen && currentTrack"
       :track="currentTrack"
       :playlists="playlists"
       :current-time="currentTime"
       @close="closeDetail"
       @seek="seekTrack"
-      @select-artist="selectArtist"
-      @select-album="openSearchAlbum"
+      @select-artist="selectArtistFromDetail"
+      @select-album="selectAlbumFromDetail"
       @toggle-queue="toggleQueue"
       @add-to-playlist="addTrackToPlaylist"
       @new-playlist="addTrackToNewPlaylist"

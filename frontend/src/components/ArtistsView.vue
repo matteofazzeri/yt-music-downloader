@@ -44,6 +44,14 @@ async function loadArtistMeta() {
 
 watch(() => props.artist, loadArtistMeta, { immediate: true })
 
+function artistInitials(name) {
+  const words = String(name || '').match(/[\p{L}\p{N}]+/gu) ?? []
+  if (!words.length) return '?'
+  const first = Array.from(words[0])[0]
+  const last = words.length > 1 ? Array.from(words[words.length - 1])[0] : ''
+  return `${first}${last}`.toUpperCase()
+}
+
 function onArtistImageError() {
   artistImageFailed.value = true
 }
@@ -167,8 +175,11 @@ const albumCards = computed(() =>
 
         <div class="relative mb-4">
           <div class="relative aspect-square overflow-hidden rounded-full bg-gradient-to-br" :class="gradient(name)">
-            <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
-              <Icon name="note" class="h-6 w-6" />
+            <span
+              class="absolute inset-0 flex items-center justify-center text-2xl font-semibold tracking-tight text-white/85"
+              aria-hidden="true"
+            >
+              {{ artistInitials(name) }}
             </span>
           </div>
           <button
@@ -227,10 +238,10 @@ const albumCards = computed(() =>
           :class="gradient(artist)"
         >
           <span
-            class="absolute inset-0 flex items-center justify-center text-white/20"
+            class="absolute inset-0 flex items-center justify-center text-2xl font-semibold tracking-tight text-white/85"
             aria-hidden="true"
           >
-            <Icon name="note" class="h-6 w-6" />
+            {{ artistInitials(artist) }}
           </span>
           <img
             v-if="artistImageUrl"
@@ -250,10 +261,10 @@ const albumCards = computed(() =>
             >
               {{ artistBio }}
             </p>
-            <p v-else-if="meta && !lastfmConfigured" class="text-sm text-muted">
+            <p v-else-if="meta && !lastfmConfigured" class="text-xs leading-5 text-muted">
               Artist bio requires a Last.fm API key.
             </p>
-            <p v-else class="text-sm text-muted">
+            <p v-else class="text-xs leading-5 text-muted">
               {{ metaError || (meta ? 'No artist bio available.' : 'No artist metadata available.') }}
             </p>
 
