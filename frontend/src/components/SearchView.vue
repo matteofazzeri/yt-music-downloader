@@ -44,10 +44,10 @@ function onCoverError(event, item) {
 
 <template>
   <section>
-    <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-4 py-6 sm:py-8">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Search</p>
-        <h1 class="mt-2 font-display text-3xl font-bold tracking-tight break-words line-clamp-2">Results for “{{ query }}”</h1>
+        <h1 class="mt-3 font-display text-3xl font-bold tracking-tight break-words line-clamp-2">Results for “{{ query }}”</h1>
       </div>
       <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
         {{ total }} results
@@ -58,7 +58,7 @@ function onCoverError(event, item) {
 
     <div v-else class="space-y-10">
       <section v-if="results.artists.length">
-        <h2 class="mb-3 text-lg font-semibold">Artists</h2>
+      <h2 class="mb-4 text-lg font-semibold">Artists</h2>
         <div class="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
           <button
             v-for="name in results.artists"
@@ -82,7 +82,7 @@ function onCoverError(event, item) {
       </section>
 
       <section v-if="results.albums.length">
-        <h2 class="mb-3 text-lg font-semibold">Albums</h2>
+        <h2 class="mb-4 text-lg font-semibold">Albums</h2>
         <div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
           <button
             v-for="item in results.albums"
@@ -103,14 +103,14 @@ function onCoverError(event, item) {
                 @error="onCoverError($event, item)"
               />
             </span>
-            <span class="block truncate font-semibold">{{ item.album }}</span>
-            <span class="block truncate text-sm text-muted">{{ item.artist }} · {{ item.count }} tracks</span>
+            <span class="block line-clamp-2 break-words font-semibold">{{ item.album }}</span>
+            <span class="block truncate text-xs text-muted">{{ item.artist }} · {{ item.count }} tracks</span>
           </button>
         </div>
       </section>
 
       <section v-if="results.tracks.length">
-        <h2 class="mb-3 text-lg font-semibold">Songs</h2>
+        <h2 class="mb-4 text-lg font-semibold">Songs</h2>
         <ul class="space-y-1">
           <li v-for="track in results.tracks" :key="track.id">
             <div
@@ -119,21 +119,21 @@ function onCoverError(event, item) {
             >
               <button
                 type="button"
-                class="hit-target flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm focus-ring"
+                class="hit-target flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-3 text-left text-sm focus-ring"
                 :aria-current="isCurrent(track) ? 'true' : undefined"
                 @click="emit('select-track', track)"
               >
                 <span class="min-w-0 flex-1">
-                  <span class="flex items-center gap-1 truncate font-medium">
+                  <span class="flex items-start gap-1 font-medium">
                     <span
                       v-if="isCurrent(track)"
-                      class="inline-flex shrink-0 text-accent"
+                      class="mt-1 inline-flex shrink-0 text-accent"
                       title="Now playing"
                       aria-hidden="true"
                     >
                       <Icon name="note" class="h-4 w-4" />
                     </span>
-                    <span class="truncate">{{ track.title }}</span>
+                    <span class="line-clamp-2 break-words">{{ track.title }}</span>
                   </span>
                   <span class="block truncate text-xs text-muted">{{ track.artist }} · {{ track.album }}</span>
                 </span>

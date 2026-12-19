@@ -145,9 +145,9 @@ const albumCards = computed(() =>
 
 <template>
   <section v-if="!artist">
-    <header class="mb-6">
+    <header class="py-6 sm:py-8">
       <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Browse</p>
-      <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
+      <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
         <h1 class="font-display text-3xl font-bold tracking-tight">Artists</h1>
         <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ pluralize(artistNames.length, 'artist', 'artists') }}
@@ -159,7 +159,7 @@ const albumCards = computed(() =>
       No artists yet. Add one from the sidebar.
     </p>
 
-    <div v-else class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
+    <div v-else class="grid grid-cols-2 gap-5 md:grid-cols-4 lg:grid-cols-5">
       <article
         v-for="name in artistNames"
         :key="name"
@@ -192,8 +192,8 @@ const albumCards = computed(() =>
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <h3 class="min-w-0 truncate font-semibold">{{ name }}</h3>
+        <div class="flex items-start gap-2">
+          <h3 class="min-w-0 line-clamp-2 break-words font-semibold">{{ name }}</h3>
           <span
             v-if="isCurrentArtist(name)"
             class="inline-flex shrink-0 items-center text-accent"
@@ -204,7 +204,7 @@ const albumCards = computed(() =>
             <Icon name="note" class="h-4 w-4" />
           </span>
         </div>
-        <p class="text-sm text-muted flex flex-col gap-0.5">
+        <p class="flex flex-col gap-0.5 text-xs tabular-nums text-muted">
           <span>{{ artistSummary(name).albums }}</span>
           <span>{{ artistSummary(name).tracks }}</span>
         </p>
@@ -215,15 +215,15 @@ const albumCards = computed(() =>
   <section v-else>
     <button
       type="button"
-      class="hit-target mb-6 inline-flex items-center gap-2 rounded-md text-sm text-muted transition hover:text-white focus-ring"
+      class="hit-target mt-6 inline-flex items-center gap-2 rounded-md text-sm text-muted transition hover:text-white focus-ring"
       @click="emit('back')"
     >
       <Icon name="arrow-left" class="h-4 w-4" /> All artists
     </button>
 
-    <header class="mb-6">
+    <header class="py-6 sm:py-8">
       <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Artist</p>
-      <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
+      <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
         <h1 class="font-display text-3xl font-bold tracking-tight break-words line-clamp-2">{{ artist }}</h1>
         <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ pluralize(albumCards.length, 'album', 'albums') }}
@@ -231,8 +231,8 @@ const albumCards = computed(() =>
       </div>
     </header>
 
-    <div class="mb-6 rounded-xl border border-white/10 bg-panel/60 p-4">
-      <div class="flex gap-4">
+    <div class="mb-8 rounded-xl border border-white/10 bg-panel/60 p-5">
+      <div class="flex gap-5">
         <div
           class="relative h-24 w-24 shrink-0 overflow-hidden rounded-full border border-white/10 bg-gradient-to-br"
           :class="gradient(artist)"
@@ -268,11 +268,11 @@ const albumCards = computed(() =>
               {{ metaError || (meta ? 'No artist bio available.' : 'No artist metadata available.') }}
             </p>
 
-            <div v-if="artistGenres.length" class="mt-3 flex flex-wrap gap-1.5">
+            <div v-if="artistGenres.length" class="mt-4 flex flex-wrap gap-1.5">
               <span
                 v-for="genre in artistGenres"
                 :key="genre"
-                class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
               >
                 {{ genre }}
               </span>
@@ -301,7 +301,7 @@ const albumCards = computed(() =>
 
     <p v-if="!albumCards.length" class="text-sm text-muted">No albums for this artist.</p>
 
-    <div v-else class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
+    <div v-else class="grid grid-cols-2 gap-5 md:grid-cols-4 lg:grid-cols-5">
       <article
         v-for="card in albumCards"
         :key="card.name"
@@ -337,8 +337,8 @@ const albumCards = computed(() =>
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
-          <h3 class="min-w-0 truncate font-semibold">{{ card.name }}</h3>
+        <div class="flex items-start gap-2">
+          <h3 class="min-w-0 line-clamp-2 break-words font-semibold">{{ card.name }}</h3>
           <span
             v-if="isCurrentAlbum(card)"
             class="inline-flex shrink-0 items-center text-accent"
@@ -349,7 +349,7 @@ const albumCards = computed(() =>
             <Icon name="note" class="h-4 w-4" />
           </span>
         </div>
-        <p class="text-sm text-muted">{{ pluralize(card.count, 'track', 'tracks') }}</p>
+        <p class="text-xs tabular-nums text-muted">{{ pluralize(card.count, 'track', 'tracks') }}</p>
       </article>
     </div>
   </section>

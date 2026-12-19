@@ -407,7 +407,7 @@ defineExpose({
           </button>
         </div>
 
-        <div class="flex w-full min-w-0 max-w-xl items-center gap-2 text-[11px] text-muted sm:gap-3">
+        <div class="flex w-full min-w-0 max-w-xl items-center gap-2 text-xs text-muted sm:gap-3">
           <span class="w-10 shrink-0 text-right tabular-nums">{{ formatTime(currentTime, '0:00') }}</span>
           <input
             type="range"

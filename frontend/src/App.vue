@@ -619,7 +619,7 @@ onMounted(() => {
               <p class="px-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted">Playlists</p>
               <button
                 type="button"
-                class="hit-target inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted transition hover:bg-white/5 hover:text-white focus-ring"
+                class="hit-target inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium text-muted transition hover:bg-white/5 hover:text-white focus-ring"
                 aria-label="New playlist"
                 @click="createPlaylist"
               >
@@ -647,7 +647,7 @@ onMounted(() => {
                 @click="showPlaylist(playlist.id)"
               >
                 <span class="truncate">{{ playlist.name }}</span>
-                <span class="shrink-0 text-[11px] tabular-nums text-muted">{{ playlist.track_count }}</span>
+                <span class="shrink-0 text-xs tabular-nums text-muted">{{ playlist.track_count }}</span>
               </button>
             </div>
           </section>
@@ -692,7 +692,7 @@ onMounted(() => {
             @input="onSearchInput"
           />
         </header>
-        <div class="p-6">
+        <div class="px-5 pb-8 pt-0 sm:px-8">
           <p v-if="error" class="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-300">{{ error }}</p>
           <p v-else-if="loading" class="text-sm text-muted">Loading…</p>
           <template v-else>

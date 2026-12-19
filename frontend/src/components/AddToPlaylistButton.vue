@@ -132,7 +132,7 @@ onUnmounted(close)
         @click="choose(playlist.id)"
       >
         <span class="truncate">{{ playlist.name }}</span>
-        <span class="shrink-0 text-[11px] tabular-nums text-muted">{{ playlist.track_count }}</span>
+        <span class="shrink-0 text-xs tabular-nums text-muted">{{ playlist.track_count }}</span>
       </button>
 
       <p v-if="!playlists.length" class="px-2.5 py-1.5 text-xs text-muted">

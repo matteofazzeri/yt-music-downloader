@@ -430,9 +430,9 @@ watch(activeLineIndex, () => scrollActiveLine(true))
 
         <div class="min-h-0 flex-1 overflow-y-auto sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:overflow-hidden">
           <div class="min-w-0 bg-panel sm:min-h-0 sm:overflow-y-auto sm:border-r sm:border-white/10">
-            <div class="flex flex-col gap-6 p-4 sm:p-6">
-              <div class="flex flex-col gap-4">
-                <div class="relative aspect-square w-44 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black sm:w-56">
+      <div class="flex flex-col gap-6 p-5 sm:p-6">
+        <div class="flex flex-col gap-5">
+          <div class="relative aspect-square w-52 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black sm:w-full">
                   <span
                     class="absolute inset-0 flex items-center justify-center text-white/20"
                     aria-hidden="true"
@@ -477,25 +477,25 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                   <div class="mt-3 flex flex-wrap gap-1.5">
                     <span
                       v-if="track.type"
-                      class="max-w-full truncate rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                      class="max-w-full truncate rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
                     >
                       {{ track.type }}
                     </span>
                     <span
                       v-if="track.year"
-                      class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] tabular-nums text-muted"
+                      class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs tabular-nums text-muted"
                     >
                       {{ track.year }}
                     </span>
                     <span
                       v-if="releaseDate"
-                      class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] tabular-nums text-muted"
+                      class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs tabular-nums text-muted"
                     >
                       {{ releaseDate }}
                     </span>
                     <span
                       v-if="label"
-                      class="max-w-full truncate rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                      class="max-w-full truncate rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
                     >
                       {{ label }}
                     </span>
@@ -532,11 +532,11 @@ watch(activeLineIndex, () => scrollActiveLine(true))
                   <span class="tabular-nums">{{ formatTime(track.duration, '0:00') }}</span>
                 </div>
 
-                <div v-if="genres.length" class="mt-3 flex flex-wrap gap-1.5">
+                <div v-if="genres.length" class="mt-4 flex flex-wrap gap-1.5">
                   <span
                     v-for="genre in genres"
                     :key="genre"
-                    class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+                    class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
                   >
                     {{ genre }}
                   </span>

@@ -103,13 +103,13 @@ function onCoverError(event) {
   <section>
     <button
       type="button"
-      class="hit-target mb-6 inline-flex items-center gap-2 rounded-md text-sm text-muted transition hover:text-white focus-ring"
+      class="hit-target mt-6 inline-flex items-center gap-2 rounded-md text-sm text-muted transition hover:text-white focus-ring"
       @click="emit('back')"
     >
       <Icon name="arrow-left" class="h-4 w-4" /> {{ artist }}
     </button>
 
-    <header class="mb-8 flex flex-col gap-6 sm:flex-row sm:items-end">
+    <header class="flex flex-col gap-6 py-6 sm:flex-row sm:items-end sm:gap-8 sm:py-8">
       <div class="relative h-48 w-48 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black shadow-xl">
         <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
           <Icon name="note" class="h-6 w-6" />
@@ -125,29 +125,29 @@ function onCoverError(event) {
       </div>
 
       <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-end gap-3 mb-3">
+        <div class="flex flex-wrap items-end gap-3 mb-4">
           <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">{{ typeLabel }}</p>
-          <span v-if="year" class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted">
+          <span v-if="year" class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs tabular-nums text-muted">
             {{ year }}
           </span>
         </div>
-        <h1 class="mt-2 font-display text-4xl font-bold tracking-tight break-words sm:text-5xl">{{ album }}</h1>
-        <p class="mt-3 text-sm text-muted flex flex-wrap items-center gap-4">
+        <h1 class="mt-3 font-display text-4xl font-bold tracking-tight break-words line-clamp-2 sm:text-5xl">{{ album }}</h1>
+        <p class="mt-4 flex flex-wrap items-center gap-4 text-xs tabular-nums text-muted">
           <span>{{ trackCount }} track{{ trackCount !== 1 ? 's' : '' }}</span>
           <span>{{ formatTotal(totalDuration) }}</span>
-          <span v-if="releaseDate" class="tabular-nums">{{ releaseDate }}</span>
+          <span v-if="releaseDate">{{ releaseDate }}</span>
           <span v-if="label">{{ label }}</span>
         </p>
-        <div v-if="genres.length" class="mt-3 flex flex-wrap gap-1.5">
+        <div v-if="genres.length" class="mt-4 flex flex-wrap gap-1.5">
           <span
             v-for="genre in genres"
             :key="genre"
-            class="rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-muted"
+            class="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-muted"
           >
             {{ genre }}
           </span>
         </div>
-        <p v-else-if="!releaseDate && !label" class="mt-2 text-xs text-muted">
+        <p v-else-if="!releaseDate && !label" class="mt-3 text-xs text-muted">
           Metadata not enriched yet.
         </p>
       </div>
@@ -188,7 +188,7 @@ function onCoverError(event) {
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm focus-ring"
+            class="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-3 text-left text-sm focus-ring"
             :aria-current="isCurrent(track) ? 'true' : undefined"
             @click="emit('select-track', track)"
           >
@@ -208,7 +208,7 @@ function onCoverError(event) {
               <Icon name="play" class="h-4 w-4" />
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium">{{ track.title }}</span>
+              <span class="line-clamp-2 break-words font-medium">{{ track.title }}</span>
               <span class="block truncate text-xs text-muted sm:hidden">{{ artist }}</span>
             </span>
             <span class="w-12 shrink-0 text-right text-xs tabular-nums text-muted">

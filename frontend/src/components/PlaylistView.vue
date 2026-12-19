@@ -31,10 +31,10 @@ function isCurrent(track) {
 
 <template>
   <section>
-    <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-4 py-6 sm:py-8">
       <div class="min-w-0">
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Playlist</p>
-        <div class="mt-2 flex min-w-0 items-center gap-3">
+        <div class="mt-3 flex min-w-0 items-center gap-3">
           <h1 class="font-display text-3xl font-bold tracking-tight break-words line-clamp-2">{{ playlist.name }}</h1>
           <button
             type="button"
@@ -96,7 +96,7 @@ function isCurrent(track) {
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm focus-ring"
+            class="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-3 text-left text-sm focus-ring"
             :aria-current="isCurrent(track) ? 'true' : undefined"
             @click="emit('select-track', track)"
           >
@@ -112,7 +112,7 @@ function isCurrent(track) {
               {{ index + 1 }}
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium">{{ track.title }}</span>
+              <span class="line-clamp-2 break-words font-medium">{{ track.title }}</span>
               <span class="block truncate text-xs text-muted sm:hidden">{{ track.artist }}</span>
             </span>
             <span class="hidden w-1/4 min-w-0 truncate text-muted sm:block">{{ track.artist }}</span>

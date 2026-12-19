@@ -30,12 +30,12 @@ function isCurrent(track) {
 
 <template>
   <section>
-    <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header class="mb-2 flex flex-wrap items-end justify-between gap-4 py-6 sm:py-8">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">{{ eyebrow }}</p>
-        <h1 class="mt-2 font-display text-3xl font-bold tracking-tight">{{ heading }}</h1>
+        <h1 class="mt-3 font-display text-3xl font-bold tracking-tight">{{ heading }}</h1>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <button
           v-if="showActions"
           type="button"
@@ -78,7 +78,7 @@ function isCurrent(track) {
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm focus-ring"
+            class="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-3 text-left text-sm focus-ring"
             :aria-current="isCurrent(track) ? 'true' : undefined"
             @click="emit('select-track', track)"
           >
