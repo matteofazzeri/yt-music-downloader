@@ -1,5 +1,6 @@
 import os
 import shutil
+import threading
 import time
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
@@ -31,6 +32,16 @@ ytmusic = YTMusic()
 
 logger = get_logger(__name__)
 
+# musicbrainzngs keeps rate-limit state in module globals; the search and
+# download workers may call it at the same time, so serialize every request.
+_mb_lock = threading.RLock()
+
+
+def _mb_call(call, *args, **kwargs):
+    with _mb_lock:
+        return call(*args, **kwargs)
+
+
 MIN_DURATION = 60000
 SKIP_KEYWORDS = {"interlude", "skit", "intro", "outro", "remix", "album", "remastered"}
 MP3_QUALITY = "320"  # source audio is already lossy; 320 kbps is the best MP3 output
@@ -49,7 +60,9 @@ def _int(value, default=0):
 
 def _release_group_songs(rg):
     try:
-        rg_data = musicbrainzngs.get_release_group_by_id(rg["id"], includes=["releases"])
+        rg_data = _mb_call(
+            musicbrainzngs.get_release_group_by_id, rg["id"], includes=["releases"]
+        )
 
         releases = rg_data["release-group"].get("release-list", [])
 
@@ -58,7 +71,9 @@ def _release_group_songs(rg):
 
         release_id = releases[0]["id"]
 
-        rs = musicbrainzngs.get_release_by_id(id=release_id, includes=["recordings"])
+        rs = _mb_call(
+            musicbrainzngs.get_release_by_id, id=release_id, includes=["recordings"]
+        )
         release = rs["release"]
 
         logger.info(f"Fetching release group tracks for: {rg['title']}")
@@ -111,12 +126,12 @@ def _release_group_songs(rg):
 
 
 def _artist_release_groups(music_video_title):
-    musicbrainzngs.set_useragent("yt-music-downloader", "0.0.1")
-    musicbrainzngs.set_rate_limit(1)
+    _mb_call(musicbrainzngs.set_useragent, "yt-music-downloader", "0.0.1")
+    _mb_call(musicbrainzngs.set_rate_limit, 1)
 
     artist_id = None
     artist_name = None
-    result = musicbrainzngs.search_artists(artist=music_video_title)
+    result = _mb_call(musicbrainzngs.search_artists, artist=music_video_title)
     for artist in result.get("artist-list", []):
         logger.debug(f"MusicBrainz artist match: {artist['id']}: {artist['name']}")
         if artist["name"].lower() in music_video_title.lower():
@@ -133,7 +148,12 @@ def _artist_release_groups(music_video_title):
 
     while True:
         logger.info(f"Fetching release groups {offset}-{offset + limit}")
-        page_rgs = musicbrainzngs.browse_release_groups(artist=artist_id, limit=limit, offset=offset)
+        page_rgs = _mb_call(
+            musicbrainzngs.browse_release_groups,
+            artist=artist_id,
+            limit=limit,
+            offset=offset,
+        )
         batch = page_rgs.get("release-group-list", [])
         rgs += batch
         if len(batch) < limit:

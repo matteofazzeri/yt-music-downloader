@@ -147,6 +147,19 @@ def init_db():
                     negative INTEGER DEFAULT 0
                 )
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    type TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    body TEXT,
+                    job_id INTEGER,
+                    artist TEXT,
+                    track_key TEXT,
+                    created_at INTEGER NOT NULL,
+                    read_at INTEGER
+                )
+            """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_albums_artist ON albums (artist_id)")
             conn.execute("CREATE INDEX IF NOT EXISTS idx_tracks_album ON tracks (album_id)")
             conn.execute(
@@ -901,6 +914,87 @@ def is_favorite(track_id):
     return row is not None
 
 
+def add_notification(
+    type,
+    title,
+    body="",
+    job_id=None,
+    artist="",
+    track_key="",
+):
+    """Insert a notification and return its ID."""
+    with _lock:
+        conn = get_connection()
+        try:
+            cursor = conn.execute(
+                """INSERT INTO notifications
+                   (type, title, body, job_id, artist, track_key, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (type, title, body, job_id, artist, track_key, int(time.time())),
+            )
+            conn.commit()
+            return cursor.lastrowid
+        finally:
+            conn.close()
+
+
+def list_notifications(limit=50):
+    """Return the newest notifications, newest first."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """SELECT id, type, title, body, job_id, artist, track_key,
+                      created_at, read_at
+               FROM notifications
+               ORDER BY created_at DESC, id DESC LIMIT ?""",
+            (int(limit),),
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(row) for row in rows]
+
+
+def unread_count():
+    """Return the number of unread notifications."""
+    conn = get_connection()
+    try:
+        return conn.execute(
+            "SELECT COUNT(*) FROM notifications WHERE read_at IS NULL"
+        ).fetchone()[0]
+    finally:
+        conn.close()
+
+
+def mark_notification_read(notification_id):
+    """Mark one notification as read (idempotent)."""
+    with _lock:
+        conn = get_connection()
+        try:
+            conn.execute(
+                """UPDATE notifications SET read_at = ?
+                   WHERE id = ? AND read_at IS NULL""",
+                (int(time.time()), notification_id),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def mark_all_notifications_read():
+    """Mark every unread notification as read and return the updated count."""
+    with _lock:
+        conn = get_connection()
+        try:
+            cursor = conn.execute(
+                "UPDATE notifications SET read_at = ? WHERE read_at IS NULL",
+                (int(time.time()),),
+            )
+            conn.commit()
+            return cursor.rowcount
+        finally:
+            conn.close()
+
+
 def list_playlists():
     """Return all playlists with track counts."""
     with _lock:
@@ -1467,5 +1561,37 @@ if __name__ == "__main__":
         assert get_track_meta("legacy-key") is None
         assert get_track_meta("new-key")["release_date"] == "1999"
         assert get_track_genres("new-key") == ["Rock"]
+
+        first_id = add_notification(
+            "search_done",
+            "Search ready: Madvillain",
+            "2 releases · 3 tracks",
+            job_id=7,
+            artist="Madvillain",
+        )
+        second_id = add_notification(
+            "download_done",
+            "Download complete",
+            "Madvillainy",
+            job_id=8,
+        )
+        assert unread_count() == 2
+        listed = list_notifications()
+        assert [row["id"] for row in listed] == [second_id, first_id]
+        assert listed[1]["type"] == "search_done"
+        assert listed[1]["job_id"] == 7
+        assert listed[1]["artist"] == "Madvillain"
+        assert listed[1]["read_at"] is None
+        assert list_notifications(limit=1)[0]["id"] == second_id
+
+        mark_notification_read(first_id)
+        assert unread_count() == 1
+        assert list_notifications()[1]["read_at"] is not None
+        mark_notification_read(first_id)
+        assert unread_count() == 1
+        assert mark_all_notifications_read() == 1
+        assert unread_count() == 0
+        assert mark_all_notifications_read() == 0
+        assert all(row["read_at"] is not None for row in list_notifications())
 
         print("database self-check OK")

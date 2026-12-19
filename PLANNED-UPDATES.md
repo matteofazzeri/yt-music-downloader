@@ -64,6 +64,15 @@ Obiettivo: Velocizzare la ricerca pre-caricando i dati in background durante i m
   - Aggiungere un pulsante "Aggiungi alla coda in background" nella modale di ricerca.
   - Una piccola sezione (o icona) che mostra lo stato della coda di pre-fetch (es. "3 artisti in attesa di analisi").
 
+## ⚡ Fase 3.5a: Coda di ricerca in background e centro notifiche (Full-Stack)
+
+Obiettivo: non bloccare l'UI sulle ricerche MusicBrainz lente e notificare il completamento di ricerche e download.
+
+- [X] **Coda di ricerca dedicata**: `POST /api/search` risponde 200 con la cache, altrimenti accoda un job `mode: "search"` e risponde 202 con deduplica case-insensitive dei job in attesa/in esecuzione; worker dedicato separato dalla coda download e lock condiviso sulle chiamate MusicBrainz di `api/music.py`.
+- [X] **Job di ricerca**: risultato `{artist, releases, tracks}` o `error: "Artist not found"`, esposto da `GET /api/jobs` con log; notifiche `search_done` / `search_error`.
+- [X] **Notifiche download**: `download_done` / `download_error` con target; tabella `notifications` e API `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
+- [X] **UI**: campanella nel header con badge non lette, dropdown con stato letto/non letto e "Mark all as read", polling 5s solo con tab visibile, toast per nuove notifiche con azione "Apri" verso PreviewModal; DownloadForm non bloccante con lista compatta delle ricerche in coda.
+
 ## 🎵 Fase 4: Player e UX (Frontend)
 
 Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
