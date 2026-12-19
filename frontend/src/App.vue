@@ -387,6 +387,17 @@ function shuffleLiked() {
   }
 }
 
+function playAllLibrary() {
+  if (tracks.value.length) playAt(tracks.value, tracks.value[0])
+}
+
+function shuffleLibrary() {
+  if (tracks.value.length) {
+    shuffle.value = true
+    playAt(tracks.value, tracks.value[0])
+  }
+}
+
 function clearSearch() {
   searchQuery.value = ''
 }
@@ -701,7 +712,10 @@ onMounted(() => {
               :tracks="tracks"
               :playlists="playlists"
               :current-track="currentTrack"
+              :shuffle="shuffle"
               @select-track="playTrack"
+              @play-all="playAllLibrary"
+              @shuffle-all="shuffleLibrary"
               @add-to-playlist="addTrackToPlaylist"
               @new-playlist="addTrackToNewPlaylist"
             />
@@ -710,7 +724,6 @@ onMounted(() => {
               :tracks="likedTracks"
               :playlists="playlists"
               :current-track="currentTrack"
-              :show-actions="true"
               :shuffle="shuffle"
               eyebrow="Your favorites"
               heading="Liked Songs"

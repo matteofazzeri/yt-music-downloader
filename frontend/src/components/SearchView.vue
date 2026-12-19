@@ -64,7 +64,7 @@ function onCoverError(event, item) {
             v-for="name in results.artists"
             :key="name"
             type="button"
-            class="flex items-center gap-3 rounded-xl bg-panel p-3 text-left transition hover:bg-white/10 focus-ring"
+            class="group flex items-center gap-3 rounded-xl border border-white/10 bg-panel p-4 text-left transition hover:border-white/20 focus-ring"
             @click="emit('select-artist', name)"
           >
             <span
@@ -88,20 +88,22 @@ function onCoverError(event, item) {
             v-for="item in results.albums"
             :key="`${item.artist}|${item.album}`"
             type="button"
-            class="rounded-xl bg-panel p-4 text-left transition hover:bg-white/10 focus-ring"
+            class="group rounded-xl border border-white/10 bg-panel p-5 text-left transition hover:border-white/20 focus-ring"
             @click="emit('select-album', item.artist, item.album)"
           >
-            <span class="relative mb-4 block aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black">
-              <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
-                <Icon name="note" class="h-6 w-6" />
+            <span class="card-cover relative mb-4 block">
+              <span class="relative block aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-zinc-700 to-black">
+                <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+                  <Icon name="note" class="h-9 w-9" />
+                </span>
+                <img
+                  v-if="item.cover_url || item.cover"
+                  :src="item.cover_url || item.cover"
+                  :alt="`${item.album} cover`"
+                  class="cover-zoom relative h-full w-full object-cover"
+                  @error="onCoverError($event, item)"
+                />
               </span>
-              <img
-                v-if="item.cover_url || item.cover"
-                :src="item.cover_url || item.cover"
-                :alt="`${item.album} cover`"
-                class="relative h-full w-full object-cover"
-                @error="onCoverError($event, item)"
-              />
             </span>
             <span class="block line-clamp-2 break-words font-semibold">{{ item.album }}</span>
             <span class="block truncate text-xs text-muted">{{ item.artist }} · {{ item.count }} tracks</span>

@@ -39,9 +39,11 @@ body {
   color: #ffffff;
 }
 
-button,
-input {
-  font: inherit;
+@layer base {
+  button,
+  input {
+    font: inherit;
+  }
 }
 
 .focus-ring:focus {

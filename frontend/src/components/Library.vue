@@ -11,7 +11,6 @@ const props = defineProps({
   eyebrow: { type: String, default: 'Your library' },
   heading: { type: String, default: 'All your music' },
   emptyText: { type: String, default: 'No tracks yet. Add an artist from the sidebar.' },
-  showActions: { type: Boolean, default: false },
   shuffle: { type: Boolean, default: false },
 })
 
@@ -37,7 +36,6 @@ function isCurrent(track) {
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <button
-          v-if="showActions"
           type="button"
           class="hit-target inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="!tracks.length"
@@ -48,7 +46,6 @@ function isCurrent(track) {
           Play
         </button>
         <button
-          v-if="showActions"
           type="button"
           :aria-pressed="shuffle"
           class="hit-target inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-ring disabled:cursor-not-allowed disabled:opacity-50"

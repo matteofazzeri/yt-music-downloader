@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import FavoriteButton from './FavoriteButton.vue'
 import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
@@ -23,6 +23,14 @@ const emit = defineEmits([
 ])
 
 const tracks = computed(() => props.playlist?.tracks ?? [])
+const editing = ref(false)
+
+watch(
+  () => props.playlist?.id,
+  () => {
+    editing.value = false
+  },
+)
 
 function isCurrent(track) {
   return track.id === props.currentTrack?.id
@@ -50,7 +58,7 @@ function isCurrent(track) {
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <button
           type="button"
           class="hit-target inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-50"
@@ -78,6 +86,15 @@ function isCurrent(track) {
         <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ tracks.length }} track{{ tracks.length === 1 ? '' : 's' }}
         </span>
+        <button
+          type="button"
+          class="hit-target inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-ring sm:hidden"
+          :aria-pressed="editing"
+          :aria-label="editing ? 'Done editing playlist' : 'Edit playlist'"
+          @click="editing = !editing"
+        >
+          {{ editing ? 'Done' : 'Edit' }}
+        </button>
       </div>
     </header>
 
@@ -91,12 +108,12 @@ function isCurrent(track) {
     <ol v-else class="space-y-1">
       <li v-for="(track, index) in tracks" :key="track.id">
         <div
-          class="group flex items-center gap-2 rounded-md pr-1 transition hover:bg-white/10"
+          class="flex flex-wrap items-center gap-2 rounded-md pr-1 transition hover:bg-white/10 sm:flex-nowrap"
           :class="isCurrent(track) ? 'bg-white/5' : ''"
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-3 text-left text-sm focus-ring"
+            class="order-1 flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-3 text-left text-sm focus-ring"
             :aria-current="isCurrent(track) ? 'true' : undefined"
             @click="emit('select-track', track)"
           >
@@ -122,36 +139,41 @@ function isCurrent(track) {
             </span>
           </button>
 
-          <button
-            type="button"
-            :disabled="index === 0"
-            :aria-label="`Move ${track.title} up`"
-            title="Move up"
-            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
-            @click="emit('move-track', index, -1)"
+          <div
+            class="order-3 w-full items-center justify-end gap-2 border-t border-white/5 pb-1 pl-3 pt-1 sm:order-2 sm:flex sm:w-auto sm:justify-start sm:border-0 sm:p-0"
+            :class="editing ? 'flex' : 'hidden'"
           >
-            <Icon name="chevron-up" class="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            :disabled="index === tracks.length - 1"
-            :aria-label="`Move ${track.title} down`"
-            title="Move down"
-            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
-            @click="emit('move-track', index, 1)"
-          >
-            <Icon name="chevron-down" class="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            :aria-label="`Remove ${track.title} from playlist`"
-            title="Remove from playlist"
-            class="hit-target inline-flex shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white focus-ring"
-            @click="emit('remove-track', track)"
-          >
-            <Icon name="close" class="h-4 w-4" />
-          </button>
-          <FavoriteButton :track="track" />
+            <button
+              type="button"
+              :disabled="index === 0"
+              :aria-label="`Move ${track.title} up`"
+              title="Move up"
+              class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
+              @click="emit('move-track', index, -1)"
+            >
+              <Icon name="chevron-up" class="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              :disabled="index === tracks.length - 1"
+              :aria-label="`Move ${track.title} down`"
+              title="Move down"
+              class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
+              @click="emit('move-track', index, 1)"
+            >
+              <Icon name="chevron-down" class="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              :aria-label="`Remove ${track.title} from playlist`"
+              title="Remove from playlist"
+              class="hit-target inline-flex shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-white focus-ring"
+              @click="emit('remove-track', track)"
+            >
+              <Icon name="close" class="h-4 w-4" />
+            </button>
+          </div>
+          <FavoriteButton :track="track" class="order-2 sm:order-3" />
         </div>
       </li>
     </ol>
