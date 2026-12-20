@@ -64,6 +64,21 @@ Obiettivo: Velocizzare la ricerca pre-caricando i dati in background durante i m
   - Aggiungere un pulsante "Aggiungi alla coda in background" nella modale di ricerca.
   - Una piccola sezione (o icona) che mostra lo stato della coda di pre-fetch (es. "3 artisti in attesa di analisi").
 
+## ⚡ Fase 3.5a: Coda di ricerca in background e centro notifiche (Full-Stack)
+
+Obiettivo: non bloccare l'UI sulle ricerche MusicBrainz lente e notificare il completamento di ricerche e download.
+
+- [X] **Coda di ricerca dedicata**: `POST /api/search` risponde 200 con la cache, altrimenti accoda un job `mode: "search"` e risponde 202 con deduplica case-insensitive dei job in attesa/in esecuzione; worker dedicato separato dalla coda download e lock condiviso sulle chiamate MusicBrainz di `api/music.py`.
+- [X] **Job di ricerca**: risultato `{artist, releases, tracks}` o `error: "Artist not found"`, esposto da `GET /api/jobs` con log; notifiche `search_done` / `search_error`.
+- [X] **Notifiche download**: `download_done` / `download_error` con target; tabella `notifications` e API `GET /api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`.
+- [X] **UI**: campanella nel header con badge non lette, dropdown con stato letto/non letto e "Mark all as read", polling 5s solo con tab visibile, toast per nuove notifiche con azione "Apri" verso PreviewModal; DownloadForm non bloccante con lista compatta delle ricerche in coda.
+
+## 🔄 Fase 3.5b: Refresh manuale artista e indicatore attività compatto
+
+- [ ] **Refresh manuale**: pulsante "Aggiorna" nella pagina artista (e nel PreviewModal) che forza una nuova ricerca MusicBrainz bypassando la cache TTL (`POST /api/search` con `force: true` o `POST /api/artists/{id}/refresh`), per fetchare nuovi album senza aspettare il demone (Fase 3).
+- [ ] **Indicatore attività compatto**: sostituire la lista persistente "Search queue" nel pannello Add music con un pulsante icona + badge contatore (stesso pattern della campanella) che apre un popover con i soli job attivi (search + download); i completati restano nelle notifiche.
+- [ ] **Storico job**: i job completati da più di N minuti escono da `/api/jobs` (o passano a storico limitato in memoria).
+
 ## 🎵 Fase 4: Player e UX (Frontend)
 
 Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
@@ -76,6 +91,13 @@ Obiettivo: Rendere l'esperienza d'uso fluida e "desktop-like".
 - [X] **Brano in Riproduzione**: Evidenziare la traccia attiva in Home, Album, Ricerca, Artisti e Preview.
 - [X] **Coda Visiva**: Pannello laterale con la coda, salto diretto, rimozione dei brani non in riproduzione e riordino con frecce ↑/↓.
 - [X] **Indicatori UI**: Nella ricerca/viste album, mostrare un check verde per le tracce/album già scaricati.
+
+## 🎨 Fase 4.5: Night Gallery visual direction (UI polish)
+
+- [X] **Tipografia**: Space Grotesk Variable per wordmark, titoli pagina/album/artista/playlist e Song Detail; Inter per body/metadata; numeri tabulari su durate, contatori, indici e tempi del player; font bundle locale via Fontsource.
+- [X] **Spaziatura editoriale**: header pagina ad aria con padding verticale 24–32px, righe più ariose, chip/metadati a 12px, titoli lunghi clamps a due righe.
+- [X] **Card e copertine**: pannelli `#181818` con hairline `white/10`, padding 20px, radius 12px, cover-first; fallback iniziali/nota SVG; AlbumView con copertina protagonista 208/240px e gerarchia meta/Play/Shuffle; SongDetailModal con cover protagonista, pannello lyrics dedicato e sheet full-screen sotto `sm`.
+- [X] **Micro-interazioni e polish**: lift 2px + zoom 1.02 in-mask su hover/focus-within (disattivati con `prefers-reduced-motion`), FAB play rivelato su hover/focus-within, Home con Play/Shuffle disabilitati se vuota, bio clampata con "Mostra tutto"/"Mostra meno" senza scroll annidato, PlaylistView mobile con toggle Edit/Done e cuore sempre visibile, cue play su `focus-visible` in AlbumView.
 
 ## ❤️ Fase 5: Funzionalità Extra
 
@@ -110,14 +132,46 @@ Obiettivo: Permettere all'utente di creare raccolte musicali personalizzate (es.
 - [X] Track key canonico (MBID / local:relpath) e mapping in /api/library; favorites e playlist usano lo stesso id.
 - [X] Tabella lyrics (cache LRC/plain/instrumental) e GET /api/tracks/{key} + GET /api/tracks/{key}/lyrics.
 - [X] Provider LRCLIB con User-Agent, timeout e fallback; (ytmusicapi come fallback opzionale).
-- [X] SongDetailDrawer: cover, titolo, artista/album cliccabili, like, playlist, lyrics sincronizzati, credits di base.
-- [X] Apertura da click traccia e dal titolo del Player; seek da riga lyrics; accessibilità e focus.
+- [X] SongDetailModal: modale centrata accessibile (90vh/max-w-5xl, colonna info + pannello lyrics su desktop, sheet full-screen sotto sm), cover, titolo, artista/album cliccabili, like, playlist, lyrics sincronizzati, credits di base.
+- [X] Apertura da click traccia e dal blocco cover/titolo/artista del Player; precedenza `cover_url`; seek da riga lyrics; focus trap, Escape/click esterno e ritorno focus; stato "Updating..." solo durante il polling.
 
 ## 🏷️ Fase 6.5b: Metadata enrichment persistente
 
 - [X] MusicBrainz: generi/tag, release date, credits/relazioni, label/country; Last.fm: bio, tag, similar artists.
 - [X] Tabelle track_meta, genres/track_genres, artist_meta, album_meta; job di backfill con throttle e cache negativa.
 - [X] API dettaglio arricchita; UI chips generi/credits/bio.
+
+## 🔔 Fase 6.6: Gestione notifiche
+
+- [ ] **Elimina notifica**: pulsante × per singola notifica; azione "Elimina lette".
+- [ ] **Auto-scadenza 24h**: cleanup all'avvio e periodico (es. ogni ora) che elimina le notifiche con `created_at` più vecchio di 24h.
+- [ ] **Azioni dirette**: per `search_done`, oltre ad "Apri preview", opzione "Vai all'artista"; per `download_done`, link all'album/traccia.
+
+## 🎭 Fase 6.7: Catalogo artisti esteso (scaricati + in cache)
+
+- [ ] **Artists list unificata**: `/api/artists` unisce artisti con tracce in libreria (scaricati) e artisti presenti solo nel DB cache (ricercati ma non scaricati), con `is_downloaded`, `album_count`, `track_count`, `cover_url`.
+- [ ] **Stile spento**: gli artisti non scaricati appaiono con cover desaturata/opacità ridotta e bordo diverso per distinguerli a colpo d'occhio.
+- [ ] **Tasto download**: sugli artisti non scaricati il pulsante primario è Download (apre la vista artista in modalità selezione, riusando la logica PreviewModal/checkbox), non il cuore (che resta sulle singole tracce preferite).
+- [ ] **ArtistView anche per non scaricati**: la pagina artista funziona se l'artista è in cache (mostra album/tracce dal DB con azioni di download) e se non è in cache (avvia la ricerca in background, come da Fase 3.5a).
+- [ ] **Download album/tracce dalla pagina artista**: pulsante "Scarica album" sulle card album e "Scarica traccia" sulle righe quando l'artista non è scaricato; per gli artisti già in libreria resta Play/Shuffle.
+
+## 🧭 Fase 6.8: Vue Router e caricamento dati per-rotta (scalabilità) — prima della Fase 7
+
+Obiettivo: sostituire il fetch unico `/api/library` al boot con route dedicate e caricamento lazy/paginato, così l'app regge centinaia di artisti e migliaia di tracce senza scaricare tutto all'avvio.
+
+- [ ] **Vue Router**: installare `vue-router`; route `/`, `/artists`, `/artists/:id`, `/albums/:id`, `/tracks`, `/liked`, `/playlists`, `/playlists/:id`, `/search?q=`. Navigazione con `RouterLink`/`RouterView`.
+- [ ] **Stato player persistente**: `playQueue`, `currentIndex`, player, coda, notifiche e ricerca live restano in `App.vue` fuori dalle route, così la riproduzione continua tra le pagine.
+- [ ] **Backend paginato**:
+  - `GET /api/artists?offset&limit&q=` → lista leggera (`id`, `name`, `is_downloaded`, `album_count`, `track_count`, `cover_url`).
+  - `GET /api/artists/{id}` → dettaglio con album (e tracce dell'album selezionato); niente tutte le tracce del mondo.
+  - `GET /api/albums/{id}` → tracce dell'album.
+  - `GET /api/tracks?offset&limit&q=&sort=` → lista paginata per la vista "Tutte le tracce".
+  - `GET /api/search?q=&offset&limit` → ricerca locale lato server (artisti/album/tracce) paginata; sostituisce il filtro client su tutto l'array.
+  - `/api/library` resta per compatibilità/test e per costruire code su richiesta (es. `?ids=`), ma la UI non lo chiama più al boot.
+- [ ] **Coda costruita dalla rotta**: il play costruisce `playQueue` dai dati della rotta corrente (album → tracce album; artista → tracce artista; "tutte le tracce" → lista paginata caricata). In alternativa endpoint `POST /api/queue` opzionale.
+- [ ] **Cache client leggera**: tieni in memoria i dati già caricati per rotta (artisti, album) per evitare refetch tornando indietro, senza pre-caricare tutto al boot.
+- [ ] **Deep-link e refresh**:刷新 su `/artists/:id` o `/albums/:id` funziona; 404 pulito per id inesistenti; il fallback SPA (Fase 8) deve servire tutte le route (`history: true`).
+- [ ] **Test**: navigazione tra route, deep-link/refresh, player persistente al cambio pagina, paginazione artisti/tracce, ricerca locale paginata.
 
 ## 🎨 Fase 7.5: Playlist automatiche (dopo Fase 7 / play history)
 

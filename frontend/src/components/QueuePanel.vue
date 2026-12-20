@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
+import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -39,7 +40,7 @@ onUnmounted(() => {
       <header class="flex items-start justify-between gap-4 border-b border-white/10 px-4 py-3">
         <div>
           <p class="text-[11px] font-semibold uppercase tracking-[0.3em] text-muted">Queue</p>
-          <p class="mt-1 text-xs text-muted">
+          <p class="mt-1 text-xs tabular-nums text-muted">
             {{ tracks.length }} {{ tracks.length === 1 ? 'track' : 'tracks' }}
           </p>
         </div>
@@ -47,10 +48,10 @@ onUnmounted(() => {
           ref="closeButton"
           type="button"
           aria-label="Close queue"
-          class="rounded-md px-2 py-1 text-xl leading-none text-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring"
           @click="emit('close')"
         >
-          ×
+          <Icon name="close" class="h-5 w-5" />
         </button>
       </header>
 
@@ -62,22 +63,24 @@ onUnmounted(() => {
         <li
           v-for="(track, index) in tracks"
           :key="track.id"
-          class="flex items-center gap-1 rounded-md pr-1 transition"
+          class="flex items-center gap-2 rounded-md pr-1 transition"
           :class="isCurrent(index) ? 'bg-white/5' : 'hover:bg-white/5'"
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            class="hit-target flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm focus-ring"
             :aria-current="isCurrent(index) ? 'true' : undefined"
             @click="emit('select', index)"
           >
             <span
               v-if="isCurrent(index)"
-              class="w-4 shrink-0 text-right text-xs text-accent"
+              class="inline-flex w-4 shrink-0 justify-end text-accent"
               title="Now playing"
               aria-hidden="true"
-            >♪</span>
-            <span v-else class="w-4 shrink-0 text-right text-[11px] tabular-nums text-muted">
+            >
+              <Icon name="note" class="h-4 w-4" />
+            </span>
+            <span v-else class="w-4 shrink-0 text-right text-xs tabular-nums text-muted">
               {{ index + 1 }}
             </span>
             <span class="min-w-0 flex-1">
@@ -93,30 +96,30 @@ onUnmounted(() => {
             :disabled="index === 0"
             :aria-label="`Move ${track.title} up`"
             title="Move up"
-            class="rounded px-1 py-0.5 text-xs leading-none text-muted transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:text-muted"
+            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
             @click="emit('move', index, -1)"
           >
-            ↑
+            <Icon name="chevron-up" class="h-4 w-4" />
           </button>
           <button
             type="button"
             :disabled="index === tracks.length - 1"
             :aria-label="`Move ${track.title} down`"
             title="Move down"
-            class="rounded px-1 py-0.5 text-xs leading-none text-muted transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:text-muted"
+            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
             @click="emit('move', index, 1)"
           >
-            ↓
+            <Icon name="chevron-down" class="h-4 w-4" />
           </button>
           <button
             type="button"
             :disabled="isCurrent(index)"
             :aria-label="`Remove ${track.title} from queue`"
             :title="isCurrent(index) ? 'Cannot remove the playing track' : 'Remove from queue'"
-            class="rounded px-1 py-0.5 text-xs leading-none text-muted transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:text-muted"
+            class="hit-target inline-flex shrink-0 items-center justify-center rounded-md text-muted transition hover:bg-white/10 hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-muted"
             @click="emit('remove', index)"
           >
-            ✕
+            <Icon name="close" class="h-4 w-4" />
           </button>
         </li>
       </ol>

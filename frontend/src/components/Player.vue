@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -42,6 +43,22 @@ const queueButton = ref(null)
 const playing = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
+const coverFailed = ref(false)
+const coverUsingEmbedded = ref(false)
+
+const coverSrc = computed(() => {
+  if (coverFailed.value) return null
+  if (coverUsingEmbedded.value) return props.track?.cover || null
+  return props.track?.cover_url || props.track?.cover || null
+})
+
+function onCoverError() {
+  if (!coverUsingEmbedded.value && props.track?.cover_url && props.track?.cover) {
+    coverUsingEmbedded.value = true
+  } else {
+    coverFailed.value = true
+  }
+}
 
 function storedVolume() {
   const stored = localStorage.getItem(VOLUME_KEY)
@@ -152,13 +169,14 @@ function updateMediaSession() {
     return
   }
 
+  const artworkSrc = track.cover_url || track.cover
   if (typeof MediaMetadata !== 'undefined') {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title || '',
       artist: track.artist || '',
       album: track.album || '',
-      artwork: track.cover
-        ? [{ src: new URL(track.cover, window.location.href).href }]
+      artwork: artworkSrc
+        ? [{ src: new URL(artworkSrc, window.location.href).href }]
         : [],
     })
   }
@@ -172,25 +190,26 @@ function setActionHandler(action, handler) {
   }
 }
 
+const INTERACTIVE_SELECTOR =
+  'button, a, [role="button"], input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+
+function isInteractiveTarget(target) {
+  if (!(target instanceof Element)) return false
+  return (
+    (target instanceof HTMLElement && target.isContentEditable) ||
+    Boolean(target.closest(INTERACTIVE_SELECTOR))
+  )
+}
+
 function onKeydown(event) {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return
+  if (isInteractiveTarget(event.target)) return
 
-  const target = event.target
-  if (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  ) {
-    return
-  }
+  const target = event.target instanceof Element ? event.target : null
 
   if (event.code === 'Space') {
     // Inside floating panels, let Space activate the focused control natively.
-    if (
-      target instanceof HTMLElement &&
-      target.closest('#queue-panel, #song-detail')
-    ) {
-      return
-    }
+    if (target?.closest('#queue-panel, #song-detail')) return
     if (!props.track || event.repeat) return
     event.preventDefault()
     togglePlay()
@@ -208,6 +227,8 @@ function onKeydown(event) {
 watch(
   () => props.track?.id,
   async () => {
+    coverFailed.value = false
+    coverUsingEmbedded.value = false
     currentTime.value = 0
     duration.value = props.track?.duration ?? 0
     playing.value = false
@@ -267,39 +288,56 @@ defineExpose({
 
 <template>
   <footer class="border-t border-white/10 bg-panel/95 backdrop-blur">
-    <div class="mx-auto flex h-24 max-w-[1600px] items-center gap-6 px-4">
-      <div class="flex w-1/4 min-w-0 items-center gap-3">
-        <img
-          v-if="track?.cover"
-          :src="track.cover"
-          :alt="`${track.album} cover`"
-          class="h-14 w-14 shrink-0 rounded-md object-cover"
-        />
-        <div v-else class="h-14 w-14 shrink-0 rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900" />
-        <div class="min-w-0">
-          <button
-            v-if="track"
-            type="button"
-            aria-label="Open song detail"
-            title="Open song detail"
-            class="block max-w-full truncate rounded-sm text-left text-sm font-medium transition hover:underline hover:underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            @click="emit('open-detail')"
-          >
+    <div class="mx-auto flex h-24 max-w-[1600px] items-center gap-3 px-4 sm:gap-6">
+      <button
+        v-if="track"
+        type="button"
+        aria-label="Open song detail"
+        title="Open song detail"
+        class="hit-target group flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left transition hover:bg-white/5 focus-ring sm:w-1/4 sm:flex-none"
+        @click="emit('open-detail')"
+      >
+        <span class="relative block h-10 w-10 shrink-0 overflow-hidden rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900 sm:h-14 sm:w-14">
+          <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+            <Icon name="note" class="h-5 w-5 sm:h-6 sm:w-6" />
+          </span>
+          <img
+            v-if="coverSrc"
+            :src="coverSrc"
+            :alt="`${track.album} cover`"
+            class="cover-zoom relative h-full w-full object-cover"
+            @error="onCoverError"
+          />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-medium group-hover:underline group-hover:underline-offset-2">
             {{ track.title }}
-          </button>
-          <p v-else class="truncate text-sm font-medium">Nothing playing</p>
-          <p class="truncate text-xs text-muted">{{ track?.artist || 'Pick a track' }}</p>
+          </span>
+          <span class="block truncate text-xs text-muted">
+            {{ track.artist || 'Pick a track' }}
+          </span>
+        </span>
+      </button>
+      <div v-else class="flex min-w-0 flex-1 items-center gap-3 sm:w-1/4 sm:flex-none">
+        <div class="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-gradient-to-br from-emerald-800 to-zinc-900 sm:h-14 sm:w-14">
+          <span class="absolute inset-0 flex items-center justify-center text-white/20" aria-hidden="true">
+            <Icon name="note" class="h-5 w-5 sm:h-6 sm:w-6" />
+          </span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium">Nothing playing</p>
+          <p class="truncate text-xs text-muted">Pick a track</p>
         </div>
       </div>
 
-      <div class="flex flex-1 flex-col items-center gap-2">
-        <div class="flex items-center gap-4 text-muted">
+      <div class="flex min-w-0 flex-1 flex-col items-center gap-1 sm:gap-2">
+        <div class="flex items-center gap-2 text-muted sm:gap-4">
           <button
             type="button"
             :aria-label="shuffle ? 'Shuffle on' : 'Shuffle off'"
             :aria-pressed="shuffle"
             title="Shuffle"
-            class="transition hover:text-white"
+            class="hit-target hidden items-center justify-center rounded-md transition hover:text-white focus-ring sm:inline-flex"
             :class="shuffle ? 'text-accent' : 'text-muted'"
             @click="emit('toggle-shuffle')"
           >
@@ -312,30 +350,30 @@ defineExpose({
             type="button"
             aria-label="Previous track"
             :disabled="!track || !hasPrevious"
-            class="text-lg transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-muted"
+            class="hit-target inline-flex items-center justify-center rounded-md text-muted transition hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-muted"
             @click="emit('previous')"
           >
-            ⏮
+            <Icon name="previous" class="h-5 w-5" />
           </button>
 
           <button
             type="button"
             :aria-label="playing ? 'Pause' : 'Play'"
             :disabled="!track"
-            class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm text-black transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40"
+            class="hit-target inline-flex items-center justify-center rounded-full bg-white text-black transition hover:scale-105 motion-reduce:hover:scale-100 disabled:cursor-not-allowed disabled:opacity-40 focus-ring"
             @click="togglePlay"
           >
-            {{ playing ? '❚❚' : '▶' }}
+            <Icon :name="playing ? 'pause' : 'play'" class="h-5 w-5" />
           </button>
 
           <button
             type="button"
             aria-label="Next track"
             :disabled="!track || !hasNext"
-            class="text-lg transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-muted"
+            class="hit-target inline-flex items-center justify-center rounded-md text-muted transition hover:text-white focus-ring disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-muted"
             @click="emit('next')"
           >
-            ⏭
+            <Icon name="next" class="h-5 w-5" />
           </button>
 
           <button
@@ -345,7 +383,7 @@ defineExpose({
             "
             :aria-pressed="repeat !== 'off'"
             :title="repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat off'"
-            class="transition hover:text-white"
+            class="hit-target hidden items-center justify-center rounded-md transition hover:text-white focus-ring sm:inline-flex"
             :class="repeat !== 'off' ? 'text-accent' : 'text-muted'"
             @click="emit('cycle-repeat')"
           >
@@ -361,20 +399,16 @@ defineExpose({
             aria-controls="queue-panel"
             :aria-expanded="queueOpen"
             title="Queue"
-            class="transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            class="hit-target hidden items-center justify-center rounded-md transition hover:text-white focus-ring sm:inline-flex"
             :class="queueOpen ? 'text-accent' : 'text-muted'"
             @click="emit('toggle-queue')"
           >
-            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path
-                d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"
-              />
-            </svg>
+            <Icon name="queue" class="h-4 w-4" />
           </button>
         </div>
 
-        <div class="flex w-full max-w-xl items-center gap-3 text-[11px] text-muted">
-          <span class="w-10 text-right tabular-nums">{{ formatTime(currentTime, '0:00') }}</span>
+        <div class="flex w-full min-w-0 max-w-xl items-center gap-2 text-xs text-muted sm:gap-3">
+          <span class="w-10 shrink-0 text-right tabular-nums">{{ formatTime(currentTime, '0:00') }}</span>
           <input
             type="range"
             min="0"
@@ -382,10 +416,10 @@ defineExpose({
             step="0.1"
             :value="currentTime"
             aria-label="Seek"
-            class="w-full flex-1 cursor-pointer accent-accent"
+            class="hit-target w-full min-w-0 flex-1 cursor-pointer rounded-sm accent-accent focus-ring"
             @input="seek"
           />
-          <span class="w-10 tabular-nums">{{ formatTime(duration, '0:00') }}</span>
+          <span class="w-10 shrink-0 tabular-nums">{{ formatTime(duration, '0:00') }}</span>
         </div>
       </div>
 
@@ -394,7 +428,7 @@ defineExpose({
           type="button"
           :aria-label="muted ? 'Unmute' : 'Mute'"
           :aria-pressed="muted"
-          class="text-muted transition hover:text-white"
+          class="hit-target inline-flex items-center justify-center rounded-md text-muted transition hover:text-white focus-ring"
           @click="toggleMute"
         >
           <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
@@ -408,7 +442,7 @@ defineExpose({
           step="0.01"
           :value="volume"
           aria-label="Volume"
-          class="w-24 cursor-pointer accent-accent"
+          class="hit-target w-24 cursor-pointer accent-accent focus-ring"
           @input="onVolumeInput"
         />
       </div>

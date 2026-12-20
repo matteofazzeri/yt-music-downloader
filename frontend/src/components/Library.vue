@@ -1,6 +1,7 @@
 <script setup>
 import AddToPlaylistButton from './AddToPlaylistButton.vue'
 import FavoriteButton from './FavoriteButton.vue'
+import Icon from './Icon.vue'
 import { formatTime } from '../format.js'
 
 const props = defineProps({
@@ -10,7 +11,6 @@ const props = defineProps({
   eyebrow: { type: String, default: 'Your library' },
   heading: { type: String, default: 'All your music' },
   emptyText: { type: String, default: 'No tracks yet. Add an artist from the sidebar.' },
-  showActions: { type: Boolean, default: false },
   shuffle: { type: Boolean, default: false },
 })
 
@@ -29,30 +29,26 @@ function isCurrent(track) {
 
 <template>
   <section>
-    <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header class="mb-2 flex flex-wrap items-end justify-between gap-4 py-6 sm:py-8">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.3em] text-muted">{{ eyebrow }}</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight">{{ heading }}</h1>
+        <h1 class="mt-3 font-display text-3xl font-bold tracking-tight">{{ heading }}</h1>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3">
         <button
-          v-if="showActions"
           type="button"
-          class="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          class="hit-target inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-black transition hover:bg-accent-hover focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="!tracks.length"
           aria-label="Play all"
           @click="emit('play-all')"
         >
-          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
-            <path d="M8 5v14l11-7z" />
-          </svg>
+          <Icon name="play" class="h-4 w-4" />
           Play
         </button>
         <button
-          v-if="showActions"
           type="button"
           :aria-pressed="shuffle"
-          class="inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50"
+          class="hit-target inline-flex items-center gap-2 rounded-md border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/10 focus-ring disabled:cursor-not-allowed disabled:opacity-50"
           :class="shuffle ? 'text-accent' : ''"
           :disabled="!tracks.length"
           aria-label="Shuffle all"
@@ -63,7 +59,7 @@ function isCurrent(track) {
           </svg>
           Shuffle
         </button>
-        <span class="rounded-full border border-white/10 px-3 py-1 text-xs text-muted">
+        <span class="rounded-full border border-white/10 px-3 py-1 text-xs tabular-nums text-muted">
           {{ tracks.length }} track{{ tracks.length === 1 ? '' : 's' }}
         </span>
       </div>
@@ -79,16 +75,18 @@ function isCurrent(track) {
         >
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-4 py-2 pl-3 text-left text-sm"
+            class="flex min-w-0 flex-1 items-center gap-4 py-2.5 pl-3 text-left text-sm focus-ring"
             :aria-current="isCurrent(track) ? 'true' : undefined"
             @click="emit('select-track', track)"
           >
             <span
               v-if="isCurrent(track)"
-              class="w-6 shrink-0 text-right text-xs text-accent"
+              class="flex w-6 shrink-0 items-center justify-end text-accent"
               title="Now playing"
               aria-hidden="true"
-            >♪</span>
+            >
+              <Icon name="note" class="h-4 w-4" />
+            </span>
             <span
               v-else
               class="w-6 shrink-0 text-right text-xs tabular-nums text-muted"
